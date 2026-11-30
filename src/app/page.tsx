@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppReviewForm } from "@/components/app-review-form";
 import { ServiceCard } from "@/components/service-card";
 import { Logo } from "@/components/logo";
 import {
@@ -22,8 +23,8 @@ import {
   StarIcon,
   WrenchIcon,
 } from "@/components/icons";
-import { getServices } from "@/lib/data";
-import { formatTHB } from "@/lib/format";
+import { getAppReviews, getServiceRatings, getServices } from "@/lib/data";
+import { formatDate, formatTHB } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 // หน้าแรกเป็นข้อมูลสาธารณะ → เก็บที่ edge แล้ว rebuild ใหม่ทุก 60 วินาที
@@ -65,32 +66,12 @@ const highlights = [
   },
 ];
 
-const testimonials = [
-  {
-    name: "คุณนัท",
-    role: "คอนโด สุขุมวิท",
-    service: "ล้างแอร์",
-    text: "จองล้างแอร์ตอนเช้า ช่างมาถึงไวมาก ทำงานละเอียด ราคาตรงตามที่แจ้งในแอป",
-    emoji: "❄️",
-  },
-  {
-    name: "คุณปอ",
-    role: "บ้านเดี่ยว นนทบุรี",
-    service: "ทำความสะอาดบ้าน",
-    text: "ชอบที่ติดตามสถานะได้แบบเรียลไทม์ แชทคุยกับช่างสะดวก จ่ายผ่าน PromptPay ได้เลย",
-    emoji: "🧹",
-  },
-  {
-    name: "คุณกี้",
-    role: "ออฟฟิศ พระราม 9",
-    service: "ตรวจระบบไฟฟ้า",
-    text: "ระบบจองใช้ง่ายมาก เลือกวันเวลาได้เอง แถมมีรีวิวให้ดูก่อนตัดสินใจ",
-    emoji: "💡",
-  },
-];
-
 export default async function HomePage() {
-  const services = await getServices();
+  const [services, appReviews, serviceRatings] = await Promise.all([
+    getServices(),
+    getAppReviews(),
+    getServiceRatings(),
+  ]);
   const popular = services.slice(0, 6);
   const cheapest = services.length
     ? Math.min(...services.map((service) => service.base_price))
@@ -348,7 +329,11 @@ export default async function HomePage() {
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {popular.map((service) => (
-            <ServiceCard key={service.id} service={service} />
+            <ServiceCard
+              key={service.id}
+              service={service}
+              rating={serviceRatings[service.id] ?? null}
+            />
           ))}
         </div>
 
@@ -482,55 +467,80 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Testimonials */}
+      {/* App reviews — ข้อมูลจริงจากตาราง app_reviews ไม่ใช่ข้อความต้นแบบ */}
       <section className="bg-white py-16">
         <div className="mx-auto max-w-6xl px-4">
           <div className="mx-auto max-w-xl text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
               <StarIcon className="size-3.5" />
-              รีวิวจากลูกค้า
+              {appReviews.average
+                ? `${appReviews.average.toFixed(1)} · ${appReviews.count} รีวิวแอป`
+                : "ยังไม่มีรีวิวแอป"}
             </span>
             <h2 className="mt-3 font-display text-2xl font-bold text-ink sm:text-3xl">
-              เสียงจากบ้านที่เราไปดูแล
+              เสียงจากผู้ใช้งาน FastHelp
             </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              รีวิวและคอมเม้นต์จากบัญชีผู้ใช้จริงเท่านั้น
+            </p>
           </div>
 
-          <div className="mt-9 grid gap-4 sm:grid-cols-3">
-            {testimonials.map((item) => (
-              <figure
-                key={item.name}
-                className="flex flex-col rounded-3xl border border-slate-200/70 bg-slate-50/60 p-6"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <QuoteIcon className="size-7 text-blue-200" />
-                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-sky-100">
-                    <BadgeCheckIcon className="size-3" />
-                    ใช้บริการจริง
-                  </span>
-                </div>
-                <div className="mt-3 flex items-center gap-0.5 text-amber-400">
-                  {Array.from({ length: 5 }).map((_, index) => (
-                    <StarIcon key={index} className="size-3.5" />
-                  ))}
-                </div>
-                <blockquote className="mt-3 flex-1 text-sm leading-relaxed text-slate-600">
-                  {item.text}
-                </blockquote>
-                <figcaption className="mt-4 flex items-center gap-2.5">
-                  <span className="grid size-10 place-items-center rounded-full bg-gradient-to-br from-blue-100 to-sky-100 text-lg">
-                    {item.emoji}
-                  </span>
-                  <span>
-                    <span className="block text-sm font-semibold text-ink">
-                      {item.name}
-                    </span>
-                    <span className="block text-xs text-slate-400">
-                      {item.role} · {item.service}
-                    </span>
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
+          <div className="mt-9 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+            {appReviews.reviews.length ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {appReviews.reviews.slice(0, 6).map((review) => (
+                  <figure
+                    key={review.id}
+                    className="flex flex-col rounded-3xl border border-slate-200/70 bg-slate-50/60 p-6"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <QuoteIcon className="size-7 text-blue-200" />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-sky-100">
+                        <BadgeCheckIcon className="size-3" />
+                        ผู้ใช้งานจริง
+                      </span>
+                    </div>
+                    <div className="mt-3 flex items-center gap-0.5 text-amber-400">
+                      {Array.from({ length: 5 }).map((_, index) => (
+                        <StarIcon
+                          key={index}
+                          className={`size-3.5 ${
+                            index < review.rating
+                              ? "text-amber-400"
+                              : "text-slate-200"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <blockquote className="mt-3 flex-1 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                      {review.comment}
+                    </blockquote>
+                    <figcaption className="mt-4 text-xs text-slate-400">
+                      {review.reviewer_label} · {formatDate(review.created_at)}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-3xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center">
+                <p className="font-semibold text-ink">ยังไม่มีรีวิวแอป</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  เป็นคนแรกที่แชร์ความคิดเห็นเกี่ยวกับการใช้งานแอป
+                </p>
+              </div>
+            )}
+
+            <div className="rounded-3xl border border-slate-200/70 bg-white p-6 shadow-sm">
+              <h3 className="font-display text-lg font-bold text-ink">
+                ให้คะแนนแอป
+              </h3>
+              <p className="mt-1 text-xs text-slate-500">
+                ใช้ดาวและคอมเม้นต์บอกเราว่าแอปใช้งานง่ายแค่ไหน
+              </p>
+              <div className="mt-4">
+                <AppReviewForm />
+              </div>
+            </div>
           </div>
         </div>
       </section>

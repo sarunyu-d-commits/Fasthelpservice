@@ -15,7 +15,13 @@ import {
 import { filterServices } from "@/lib/service-filter";
 import type { Service } from "@/lib/types";
 
-export function ServiceCatalog({ services }: { services: Service[] }) {
+export function ServiceCatalog({
+  services,
+  ratings = {},
+}: {
+  services: Service[];
+  ratings?: Record<string, number>;
+}) {
   const params = useSearchParams();
   const category = params.get("category") ?? undefined;
   const q = params.get("q") ?? undefined;
@@ -193,7 +199,11 @@ export function ServiceCatalog({ services }: { services: Service[] }) {
         >
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((service) => (
-              <ServiceCard key={service.id} service={service} />
+              <ServiceCard
+                key={service.id}
+                service={service}
+                rating={ratings[service.id] ?? null}
+              />
             ))}
           </div>
         </ViewTransition>

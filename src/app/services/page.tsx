@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ServiceCatalog } from "@/components/service-catalog";
-import { getServices } from "@/lib/data";
+import { getServiceRatings, getServices } from "@/lib/data";
 
 export const metadata: Metadata = { title: "บริการทั้งหมด" };
 
@@ -9,11 +9,14 @@ export const metadata: Metadata = { title: "บริการทั้งหม
 export const revalidate = 60;
 
 export default async function ServicesPage() {
-  const services = await getServices();
+  const [services, ratings] = await Promise.all([
+    getServices(),
+    getServiceRatings(),
+  ]);
 
   return (
     <Suspense fallback={null}>
-      <ServiceCatalog services={services} />
+      <ServiceCatalog services={services} ratings={ratings} />
     </Suspense>
   );
 }

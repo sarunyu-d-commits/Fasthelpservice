@@ -94,6 +94,16 @@ export interface Review {
   created_at: string;
 }
 
+// รีวิวตัวแอป (ต่างจากรีวิวงานที่ผูกกับ booking)
+export interface AppReview {
+  id: string;
+  user_id: string;
+  rating: number;
+  comment: string;
+  reviewer_label: string;
+  created_at: string;
+}
+
 export type BookingWithRelations = Booking & {
   service: Service | null;
   customer: Profile | null;

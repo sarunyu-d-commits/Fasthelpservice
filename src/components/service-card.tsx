@@ -3,7 +3,13 @@ import { formatTHB } from "@/lib/format";
 import type { Service } from "@/lib/types";
 import { ArrowRightIcon, ClockIcon, ShieldIcon, StarIcon } from "./icons";
 
-export function ServiceCard({ service }: { service: Service }) {
+export function ServiceCard({
+  service,
+  rating,
+}: {
+  service: Service;
+  rating?: number | null;
+}) {
   return (
     <Link
       href={`/services/${service.slug}`}
@@ -25,10 +31,12 @@ export function ServiceCard({ service }: { service: Service }) {
           <h3 className="font-display text-lg font-bold text-ink">
             {service.name}
           </h3>
-          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600">
-            <StarIcon className="size-3" />
-            4.8
-          </span>
+          {rating != null ? (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600">
+              <StarIcon className="size-3" />
+              {rating.toFixed(1)}
+            </span>
+          ) : null}
         </div>
         <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-slate-500">
           {service.description}

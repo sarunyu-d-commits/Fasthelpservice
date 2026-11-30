@@ -3,6 +3,7 @@ import { createClient, isSupabaseConfigured } from "./supabase/server";
 import { createPublicClient } from "./supabase/public";
 import { SEED_SERVICES } from "./seed-services";
 import type {
+  AppReview,
   AuthContext,
   Booking,
   BookingRead,
@@ -521,5 +522,119 @@ export async function getReviewsForProviders(
     }));
   } catch {
     return [];
+  }
+}
+
+export type AppReviewSummary = {
+  reviews: AppReview[];
+  average: number | null;
+  count: number;
+};
+
+const EMPTY_APP_REVIEWS: AppReviewSummary = {
+  reviews: [],
+  average: null,
+  count: 0,
+};
+
+// รีวิวตัวแอปอ่านได้สาธารณะ → ใช้ public client ได้เลย (ไม่แตะ cookie)
+export async function getAppReviews(): Promise<AppReviewSummary> {
+  const supabase = createPublicClient();
+  if (!supabase) return EMPTY_APP_REVIEWS;
+
+  try {
+    const { data, error } = await supabase
+      .from("app_reviews")
+      .select("id,user_id,rating,comment,reviewer_label,created_at")
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (error || !data) return EMPTY_APP_REVIEWS;
+    const reviews = data as AppReview[];
+    const count = reviews.length;
+    return {
+      reviews,
+      average: count
+        ? reviews.reduce((total, review) => total + review.rating, 0) / count
+        : null,
+      count,
+    };
+  } catch {
+    return EMPTY_APP_REVIEWS;
+  }
+}
+
+export async function getMyAppReview(
+  userId: string,
+): Promise<AppReview | null> {
+  if (!isSupabaseConfigured()) return null;
+
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("app_reviews")
+      .select("id,user_id,rating,comment,reviewer_label,created_at")
+      .eq("user_id", userId)
+      .maybeSingle();
+    return (data as AppReview | null) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// เฉลี่ยคะแนนต่อบริการจากช่างที่ให้บริการนั้น (ข้อมูลที่เปิดอ่านได้สาธารณะ)
+export async function getServiceRatings(): Promise<Record<string, number>> {
+  const supabase = createPublicClient();
+  if (!supabase) return {};
+
+  try {
+    const [linksResult, reviewsResult] = await Promise.all([
+      supabase.from("provider_services").select("provider_id,service_id"),
+      supabase.from("reviews").select("provider_id,rating"),
+    ]);
+
+    if (
+      linksResult.error ||
+      reviewsResult.error ||
+      !linksResult.data ||
+      !reviewsResult.data
+    ) {
+      return {};
+    }
+
+    const links = linksResult.data as {
+      provider_id: string;
+      service_id: string;
+    }[];
+    const reviews = reviewsResult.data as {
+      provider_id: string;
+      rating: number;
+    }[];
+
+    const servicesByProvider = new Map<string, string[]>();
+    for (const link of links) {
+      const current = servicesByProvider.get(link.provider_id) ?? [];
+      current.push(link.service_id);
+      servicesByProvider.set(link.provider_id, current);
+    }
+
+    const totals = new Map<string, { sum: number; count: number }>();
+    for (const review of reviews) {
+      for (const serviceId of servicesByProvider.get(review.provider_id) ?? []) {
+        const current = totals.get(serviceId) ?? { sum: 0, count: 0 };
+        current.sum += review.rating;
+        current.count += 1;
+        totals.set(serviceId, current);
+      }
+    }
+
+    return Object.fromEntries(
+      Array.from(totals, ([serviceId, value]) => [
+        serviceId,
+        value.sum / value.count,
+      ]),
+    );
+  } catch {
+    return {};
   }
 }
