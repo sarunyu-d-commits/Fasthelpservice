@@ -217,7 +217,8 @@ export default async function AdminPage({
                   </p>
                   <p className="truncate text-xs text-slate-500">
                     {booking.customer?.full_name || "ลูกค้า"} ·{" "}
-                    {formatDateTime(booking.scheduled_at)} · {formatTHB(booking.price)}
+                    {formatDateTime(booking.scheduled_at)} · {booking.quantity}{" "}
+                    {booking.service?.unit ?? "รายการ"} · {formatTHB(booking.price)}
                   </p>
                 </div>
                 <StatusBadge status={booking.status} />

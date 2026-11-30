@@ -136,6 +136,10 @@ export default async function ServiceDetailPage({
             </div>
           </div>
 
+          <p className="relative mt-3 text-xs text-slate-500">
+            เลือกจำนวนได้ในฟอร์มจอง เช่น ล้างแอร์ 2 เครื่อง ยอดรวมจะปรับเป็น 2 × ราคาต่อเครื่องอัตโนมัติ
+          </p>
+
           <div className="relative mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium text-slate-500">
             <span className="inline-flex items-center gap-1.5">
               <ShieldIcon className="size-3.5 text-blue-500" />

@@ -59,6 +59,7 @@ create table if not exists public.bookings (
   scheduled_at timestamptz not null,
   address text not null,
   notes text,
+  quantity integer not null default 1 check (quantity between 1 and 20),
   price integer not null check (price >= 0),
   payment_status text not null default 'unpaid'
     check (payment_status in ('unpaid', 'pending', 'paid', 'refunded')),
@@ -106,6 +107,13 @@ create table if not exists public.booking_reads (
 );
 
 -- Migration สำหรับฐานข้อมูลที่สร้างก่อนมีระบบตำแหน่ง/รูปภาพ/read receipt
+alter table public.bookings add column if not exists quantity integer not null default 1;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'bookings_quantity_check') then
+    alter table public.bookings add constraint bookings_quantity_check check (quantity between 1 and 20);
+  end if;
+end $$;
 alter table public.bookings add column if not exists latitude double precision;
 alter table public.bookings add column if not exists longitude double precision;
 alter table public.bookings add column if not exists location_label text;

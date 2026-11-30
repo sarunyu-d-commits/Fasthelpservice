@@ -132,6 +132,12 @@ export default async function ProviderJobPage({
                   </div>
                 </div>
               ) : null}
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">จำนวน</span>
+                <span className="font-medium text-slate-900">
+                  {booking.quantity} {booking.service?.unit ?? "รายการ"}
+                </span>
+              </div>
               <div className="flex items-center justify-between border-t border-slate-100 pt-3">
                 <span className="text-slate-500">ยอดที่ลูกค้าชำระ</span>
                 <span className="font-display text-lg font-bold text-blue-700">

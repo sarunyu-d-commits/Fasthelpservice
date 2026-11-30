@@ -35,14 +35,19 @@ export async function createBooking(
   );
   const address = String(formData.get("address") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim();
+  const quantityRaw = String(formData.get("quantity") ?? "1").trim();
   const latitudeRaw = String(formData.get("latitude") ?? "").trim();
   const longitudeRaw = String(formData.get("longitude") ?? "").trim();
   const locationLabel =
     String(formData.get("location_label") ?? "").trim().slice(0, 200) || null;
 
+  const quantity = Number(quantityRaw);
   if (!serviceId) return { error: "ไม่พบบริการที่เลือก" };
   if (!scheduledAtRaw) return { error: "กรุณาเลือกวันและเวลานัดหมาย" };
   if (!address) return { error: "กรุณากรอกที่อยู่สำหรับให้บริการ" };
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+    return { error: "กรุณาเลือกจำนวนระหว่าง 1-20" };
+  }
 
   let latitude: number | null = null;
   let longitude: number | null = null;
@@ -84,7 +89,9 @@ export async function createBooking(
       latitude,
       longitude,
       location_label: latitude !== null ? locationLabel : null,
-      price: service.base_price,
+      quantity,
+      // คำนวณราคาฝั่ง server เสมอ ไม่เชื่อค่าที่ส่งมาจาก browser
+      price: service.base_price * quantity,
       status: "pending",
       payment_status: "unpaid",
     })
@@ -92,7 +99,7 @@ export async function createBooking(
     .single();
 
   if (error || !booking) {
-    return { error: `สร้างการจองไม่สำเร็จ: ${error?.message ?? "unknown"}` };
+    return { error: "สร้างการจองไม่สำเร็จ กรุณาลองอีกครั้ง" };
   }
 
   revalidatePath("/bookings");

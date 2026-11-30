@@ -52,6 +52,7 @@ export interface Booking {
   scheduled_at: string;
   address: string;
   notes: string | null;
+  quantity: number;
   price: number;
   payment_status: PaymentStatus;
   payment_method: string;
@@ -118,6 +119,7 @@ export type OpenJob = {
   service_id: string;
   status: BookingStatus;
   scheduled_at: string;
+  quantity: number;
   price: number;
   payment_status: PaymentStatus;
   created_at: string;

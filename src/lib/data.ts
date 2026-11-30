@@ -193,7 +193,7 @@ export async function getOpenBookings(
     const { data, error } = await supabase
       .from("bookings")
       .select(
-        "id, customer_id, service_id, status, scheduled_at, price, payment_status, created_at, service:services(*)",
+        "id, customer_id, service_id, status, scheduled_at, quantity, price, payment_status, created_at, service:services(*)",
       )
       .is("provider_id", null)
       .eq("status", "pending")

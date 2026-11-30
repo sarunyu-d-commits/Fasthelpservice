@@ -182,6 +182,9 @@ export default async function ProviderDashboardPage({
                     <p className="mt-2 text-sm font-bold text-blue-700">
                       {formatTHB(job.price)}
                     </p>
+                    <p className="text-xs text-slate-500">
+                      จำนวน {job.quantity} {job.service?.unit ?? "รายการ"}
+                    </p>
                   </div>
                 </div>
                 <form action={acceptBooking} className="mt-3">

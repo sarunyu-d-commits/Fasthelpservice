@@ -98,6 +98,8 @@ export default async function BookingsPage() {
                         {booking.provider?.full_name
                           ? `ช่าง: ${booking.provider.full_name}`
                           : "รอช่างรับงาน"}
+                        {" · "}
+                        {booking.quantity} {booking.service?.unit ?? "รายการ"}
                       </span>
                       {unread[booking.id] ? (
                         <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">

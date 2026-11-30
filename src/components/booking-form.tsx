@@ -8,6 +8,7 @@ import {
 import { formatTHB } from "@/lib/format";
 import type { Service } from "@/lib/types";
 import { Alert, SubmitButton, inputClass, labelClass } from "./form";
+import { PlusIcon } from "./icons";
 
 const initialState: BookingFormState = {};
 
@@ -35,6 +36,7 @@ export function BookingForm({
     suggested.setHours(9, 0, 0, 0);
     return toLocalInput(suggested);
   });
+  const [quantity, setQuantity] = useState(1);
   const [location, setLocation] = useState<{
     latitude: number;
     longitude: number;
@@ -65,7 +67,10 @@ export function BookingForm({
     );
   }
 
-  const total = useMemo(() => service.base_price, [service.base_price]);
+  const total = useMemo(
+    () => service.base_price * quantity,
+    [service.base_price, quantity],
+  );
 
   const scheduledAtIso = useMemo(() => {
     if (!scheduledAt) return "";
@@ -78,6 +83,7 @@ export function BookingForm({
       {state?.error ? <Alert>{state.error}</Alert> : null}
 
       <input type="hidden" name="service_id" value={service.id} />
+      <input type="hidden" name="quantity" value={quantity} />
       <input type="hidden" name="scheduled_at_iso" value={scheduledAtIso} />
       <input
         type="hidden"
@@ -128,6 +134,36 @@ export function BookingForm({
       </div>
 
       <div>
+        <span className={labelClass}>จำนวน ({service.unit})</span>
+        <div className="inline-flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-2 py-1.5">
+          <button
+            type="button"
+            onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+            disabled={quantity <= 1}
+            aria-label="ลดจำนวน"
+            className="grid size-8 place-items-center rounded-xl text-lg font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            −
+          </button>
+          <span className="min-w-8 text-center font-display text-lg font-bold text-ink">
+            {quantity}
+          </span>
+          <button
+            type="button"
+            onClick={() => setQuantity((value) => Math.min(20, value + 1))}
+            disabled={quantity >= 20}
+            aria-label="เพิ่มจำนวน"
+            className="grid size-8 place-items-center rounded-xl text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <PlusIcon className="size-4" />
+          </button>
+        </div>
+        <p className="mt-1.5 text-[11px] text-slate-400">
+          เลือกได้สูงสุด 20 {service.unit} ต่อการจอง
+        </p>
+      </div>
+
+      <div>
         <p className={labelClass}>พิกัดจุดนัดหมาย (ไม่บังคับ)</p>
         <button
           type="button"
@@ -161,7 +197,7 @@ export function BookingForm({
           id="notes"
           name="notes"
           rows={2}
-          placeholder="เช่น จำนวนเครื่องแอร์, ชั้นที่อยู่, เวลาที่สะดวก"
+          placeholder="เช่น ชั้นที่อยู่, รุ่นแอร์, เวลาที่สะดวก"
           className={inputClass}
         />
       </div>
@@ -169,7 +205,15 @@ export function BookingForm({
       <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
         <div className="flex items-center justify-between text-sm text-slate-600">
           <span>ค่าบริการ {service.name}</span>
-          <span>{formatTHB(total)} / {service.unit}</span>
+          <span>
+            {formatTHB(service.base_price)} / {service.unit}
+          </span>
+        </div>
+        <div className="mt-2 flex items-center justify-between text-sm text-slate-600">
+          <span>จำนวน</span>
+          <span>
+            {quantity} {service.unit} × {formatTHB(service.base_price)}
+          </span>
         </div>
         <div className="mt-2 flex items-center justify-between border-t border-dashed border-slate-300 pt-2">
           <span className="font-semibold text-slate-900">ยอดรวม (ประมาณ)</span>
