@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookingForm } from "@/components/booking-form";
+import { ReviewList } from "@/components/review-list";
 import {
   ArrowLeftIcon,
   BadgeCheckIcon,
@@ -11,7 +12,13 @@ import {
   ShieldIcon,
   StarIcon,
 } from "@/components/icons";
-import { getProfile, getServiceBySlug, getSessionUser } from "@/lib/data";
+import {
+  getProfile,
+  getProviderIdsForService,
+  getReviewsForProviders,
+  getServiceBySlug,
+  getSessionUser,
+} from "@/lib/data";
 import { formatTHB } from "@/lib/format";
 
 export async function generateMetadata({
@@ -55,6 +62,12 @@ export default async function ServiceDetailPage({
 
   if (!service) notFound();
 
+  const providerIds = await getProviderIdsForService(service.id);
+  const reviews = await getReviewsForProviders(providerIds);
+  const averageRating = reviews.length
+    ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length
+    : null;
+
   const role = profile?.role;
 
   return (
@@ -89,7 +102,9 @@ export default async function ServiceDetailPage({
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-600">
                   <StarIcon className="size-3.5" />
-                  4.8 · รีวิวจากลูกค้าจริง
+                  {averageRating
+                    ? `${averageRating.toFixed(1)} · ${reviews.length} รีวิวจากลูกค้าจริง`
+                    : "ยังไม่มีรีวิวจากลูกค้า"}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 font-medium text-sky-700">
                   <BadgeCheckIcon className="size-3.5" />
@@ -219,6 +234,18 @@ export default async function ServiceDetailPage({
           <CheckIcon className="mt-0.5 size-4 shrink-0" />
           ชำระเงินผ่าน PromptPay QR เมื่อช่างให้บริการเสร็จ
           พร้อมเก็บหลักฐานการชำระในแอป
+        </div>
+      </section>
+
+      <section className="mt-5 rounded-[2rem] border border-slate-200/70 bg-white p-6 shadow-sm sm:p-8">
+        <h2 className="font-display text-lg font-bold text-ink">
+          รีวิวจากลูกค้าที่ใช้บริการนี้
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">
+          รีวิวจากงานที่เสร็จสิ้นแล้วเท่านั้น
+        </p>
+        <div className="mt-4">
+          <ReviewList reviews={reviews} showProvider />
         </div>
       </section>
     </div>

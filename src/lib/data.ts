@@ -456,3 +456,70 @@ export async function getProviderServiceIds(
     return [];
   }
 }
+
+export type ReviewWithNames = Review & {
+  customer_name: string | null;
+  provider_name: string | null;
+};
+
+// หาช่างที่ให้บริการนี้ เพื่อใช้กรองรีวิวในหน้าบริการ
+export async function getProviderIdsForService(
+  serviceId: string,
+): Promise<string[]> {
+  if (!isSupabaseConfigured()) return [];
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("provider_services")
+      .select("provider_id")
+      .eq("service_id", serviceId);
+
+    if (error || !data) return [];
+    return data.map((row) => row.provider_id as string);
+  } catch {
+    return [];
+  }
+}
+
+// reviews เปิดอ่านได้ทุกคนตาม RLS → ใช้แสดงรีวิวสาธารณะได้เลย
+export async function getReviewsForProviders(
+  providerIds: string[],
+): Promise<ReviewWithNames[]> {
+  if (!isSupabaseConfigured() || providerIds.length === 0) return [];
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("reviews")
+      .select("*")
+      .in("provider_id", providerIds)
+      .order("created_at", { ascending: false })
+      .limit(50);
+
+    if (error || !data) return [];
+    const reviews = data as Review[];
+    const userIds = Array.from(
+      new Set(reviews.flatMap((review) => [review.customer_id, review.provider_id])),
+    );
+
+    const names = new Map<string, string>();
+    if (userIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .in("id", userIds);
+      for (const profile of profiles ?? []) {
+        names.set(profile.id as string, (profile.full_name as string) ?? "");
+      }
+    }
+
+    return reviews.map((review) => ({
+      ...review,
+      customer_name: names.get(review.customer_id) ?? null,
+      provider_name: names.get(review.provider_id) ?? null,
+    }));
+  } catch {
+    return [];
+  }
+}

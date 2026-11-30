@@ -71,5 +71,8 @@ export async function submitReview(
 
   revalidatePath(`/bookings/${bookingId}`);
   revalidatePath("/bookings");
+  // หน้าบริการเป็น route แบบ dynamic segment → ต้องระบุ type = "page"
+  revalidatePath("/services/[slug]", "page");
+  revalidatePath("/provider");
   redirect(`/bookings/${bookingId}?reviewed=1`);
 }

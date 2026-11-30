@@ -11,6 +11,7 @@ import {
   UserIcon,
 } from "@/components/icons";
 import { Alert } from "@/components/form";
+import { ReviewList } from "@/components/review-list";
 import { EmptyState, PaymentBadge, StatusBadge } from "@/components/ui";
 import {
   getOpenBookings,
@@ -18,6 +19,7 @@ import {
   getProviderJobs,
   getProviderProfile,
   getProviderServiceIds,
+  getReviewsForProviders,
   getSessionUser,
   getUnreadCountsForUser,
 } from "@/lib/data";
@@ -42,7 +44,7 @@ export default async function ProviderDashboardPage({
   if (!user) redirect("/login?next=/provider");
 
   // ทุก query รันพร้อมกัน รวม profile ที่ใช้เช็ค role ด้วย
-  const [profile, openJobs, myJobs, provider, serviceIds, unread] =
+  const [profile, openJobs, myJobs, provider, serviceIds, unread, reviews] =
     await Promise.all([
       getProfile(user.id),
       getOpenBookings(user.id),
@@ -50,6 +52,7 @@ export default async function ProviderDashboardPage({
       getProviderProfile(user.id),
       getProviderServiceIds(user.id),
       getUnreadCountsForUser(user.id),
+      getReviewsForProviders([user.id]),
     ]);
   if (profile?.role !== "provider") redirect("/bookings");
 
@@ -244,6 +247,16 @@ export default async function ProviderDashboardPage({
             ))}
           </div>
         )}
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-lg font-bold text-ink">รีวิวจากลูกค้า</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          ความคิดเห็นจากงานที่คุณให้บริการเสร็จแล้ว
+        </p>
+        <div className="mt-3">
+          <ReviewList reviews={reviews} />
+        </div>
       </section>
     </div>
   );
