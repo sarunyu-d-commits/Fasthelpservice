@@ -3,82 +3,97 @@ title ภาพที่ 3-6 แผนภาพการติดตั้งแ
 
 skinparam backgroundColor #FFFFFF
 skinparam defaultFontName Tahoma
-skinparam defaultFontColor #000000
-skinparam defaultFontSize 14
+skinparam defaultFontColor #1F2937
+skinparam defaultFontSize 13
 skinparam dpi 150
 skinparam shadowing false
-skinparam roundcorner 6
-skinparam ArrowColor #000000
+skinparam roundcorner 10
+skinparam ArrowColor #4B5563
 skinparam ArrowThickness 1.1
-skinparam ArrowFontColor #000000
-skinparam ArrowFontSize 12
-skinparam titleFontSize 17
-skinparam titleFontColor #000000
+skinparam ArrowFontColor #374151
+skinparam ArrowFontSize 11
+skinparam titleFontSize 18
+skinparam titleFontColor #111827
+skinparam linetype ortho
+
+skinparam packageBackgroundColor #F9FAFB
+skinparam packageBorderColor #9CA3AF
+skinparam packageFontColor #111827
+skinparam packageFontSize 13
+skinparam packageStyle rectangle
+
 skinparam nodeBackgroundColor #FFFFFF
-skinparam nodeBorderColor #000000
-skinparam cloudBackgroundColor #FFFFFF
-skinparam cloudBorderColor #000000
-skinparam artifactBackgroundColor #FFFFFF
-skinparam artifactBorderColor #000000
+skinparam nodeBorderColor #6B7280
+skinparam nodeFontColor #111827
 skinparam componentBackgroundColor #FFFFFF
-skinparam componentBorderColor #000000
-skinparam noteBackgroundColor #F7F7F7
-skinparam noteBorderColor #000000
+skinparam componentBorderColor #6B7280
+skinparam componentFontColor #111827
+skinparam cloudBackgroundColor #FFFFFF
+skinparam cloudBorderColor #6B7280
+skinparam databaseBackgroundColor #FFFFFF
+skinparam databaseBorderColor #6B7280
+skinparam artifactBackgroundColor #FFFFFF
+skinparam artifactBorderColor #6B7280
+skinparam actorBackgroundColor #FFFFFF
+skinparam actorBorderColor #374151
+skinparam noteBackgroundColor #FFFBEB
+skinparam noteBorderColor #D97706
 
-node "เครื่องผู้ใช้" {
+left to right direction
+
+package "เครื่องผู้ใช้" as U #EFF6FF {
+  actor "ผู้ใช้งาน" as User
   artifact "เบราว์เซอร์ / PWA" as Browser
-  artifact "/sw.js (Service Worker)\npush · notificationclick" as SW
 }
 
-cloud "GitHub" {
-  component "main branch (push)" as GH
-}
-
-node "Vercel — Production" {
-  component "Auto Deploy\nlint · typecheck · test · build" as CI
+package "GitHub + Vercel — Production" as V #F0FDF4 {
+  component "GitHub\nmain branch" as GH
+  component "Vercel Auto Deploy\nlint · typecheck · test · build" as CI
   component "Next.js 16 Web App\nfasthelp-kappa.vercel.app" as Web
   component "Web Push (VAPID)\nlib/push.ts" as Push
-  component "Environment Secrets\nVAPID_PRIVATE_KEY · VAPID_SUBJECT" as Secrets
+  artifact "Service Worker\n/sw.js" as SW
 }
 
-cloud "Supabase Cloud (Production)\noaowgicupetabfdxburr" {
-  component "Auth" as Auth
-  database "PostgreSQL + RLS + Trigger" as DB
-  component "Realtime\nmessages · booking_reads" as RT
-  database "Storage chat-images (private)" as Store
-}
-
-cloud "บริการภายนอก" as External {
+package "บริการภายนอก" as E #F5F3FF {
   component "Google Maps" as Maps
 }
 
-GH --> CI : deploy อัตโนมัติเมื่อ push main
-CI --> Web
+package "Supabase Cloud" as S #FFF7ED {
+  component "Auth\ncookie session" as Auth
+  database "PostgreSQL\n+ RLS + Trigger" as DB
+  component "Realtime\nmessages · booking_reads" as RT
+  database "Storage\nchat-images (private)" as Store
+}
+
+E -[hidden]down- S
+
+actor "อุปกรณ์ผู้ใช้\n(Web Push)" as Device
+
+User --> Browser
 Browser --> Web : HTTPS
-Web --> Auth : cookie session
-Web --> DB : SQL ผ่าน PostgREST
+
+GH --> CI : push main
+CI --> Web : deploy
+
+Web --> Auth
+Web --> DB
 Web <--> RT : WebSocket
 Web --> Store : signed URL
 Web --> Maps
-Web --> Secrets
 Web --> Push
-Push --> DB : push_subscriptions
-Push --> Browser : แจ้งเตือนผ่าน Push Service (VAPID)
-Browser --> SW : ลงทะเบียน / รับ event
-SW --> Web : notificationclick เปิดหน้างาน
 
-note right of Web
-  Production alias: https://fasthelp-kappa.vercel.app
-  NEXT_PUBLIC_APP_URL · NEXT_PUBLIC_SUPABASE_URL
-  NEXT_PUBLIC_SUPABASE_ANON_KEY (publishable)
-  NEXT_PUBLIC_VAPID_PUBLIC_KEY (publishable)
-  NEXT_PUBLIC_GOOGLE_MAPS_API_KEY (optional)
-  เฉพาะ key ที่ขึ้น NEXT_PUBLIC_* ส่งถึง browser
+Push --> DB : อ่าน subscription
+Push --> Device : ส่งแจ้งเตือน
+Device --> SW : รับ event
+SW --> Web : notificationclick
+
+note bottom of V
+  Secrets: VAPID_PRIVATE_KEY, VAPID_SUBJECT
+  Public: เฉพาะ NEXT_PUBLIC_* ส่งถึง browser
 end note
 
-note bottom of DB
-  รัน supabase/schema.sql + ENABLE_WEB_PUSH.sql
-  + FIX_ADMIN_LOGIN.sql + FIX_PROVIDER_SELF_VERIFY.sql
+note bottom of S
+  รัน schema.sql และ migration scripts ที่เกี่ยวข้อง
 end note
 
 @enduml

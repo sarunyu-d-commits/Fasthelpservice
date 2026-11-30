@@ -1,85 +1,129 @@
 @startuml
-title ภาพที่ 3-2 แผนภาพยูสเคส (Use Case Diagram)
+title ภาพที่ 3-2 แผนภาพการใช้งานระบบ FastHelp
 
 skinparam backgroundColor #FFFFFF
 skinparam defaultFontName Tahoma
-skinparam defaultFontColor #000000
-skinparam defaultFontSize 14
+skinparam defaultFontColor #1F2937
+skinparam defaultFontSize 13
 skinparam dpi 150
 skinparam shadowing false
-skinparam roundcorner 6
-skinparam ArrowColor #000000
+skinparam roundcorner 10
+skinparam ArrowColor #4B5563
 skinparam ArrowThickness 1.1
-skinparam ArrowFontColor #000000
-skinparam ArrowFontSize 12
-skinparam titleFontSize 17
-skinparam titleFontColor #000000
-skinparam usecaseBackgroundColor #FFFFFF
-skinparam usecaseBorderColor #000000
-skinparam usecaseFontColor #000000
+skinparam ArrowFontColor #374151
+skinparam ArrowFontSize 11
+skinparam titleFontSize 18
+skinparam titleFontColor #111827
+skinparam linetype ortho
+
+skinparam packageBackgroundColor #F9FAFB
+skinparam packageBorderColor #9CA3AF
+skinparam packageFontColor #111827
+skinparam packageFontSize 13
+skinparam packageStyle rectangle
+
 skinparam actorBackgroundColor #FFFFFF
-skinparam actorBorderColor #000000
-skinparam actorFontColor #000000
+skinparam actorBorderColor #374151
+skinparam actorFontColor #111827
+
+skinparam usecaseBackgroundColor #FFFFFF
+skinparam usecaseBorderColor #6B7280
+skinparam usecaseFontColor #111827
+skinparam usecaseFontSize 12
+
 skinparam rectangleBackgroundColor #FFFFFF
-skinparam rectangleBorderColor #000000
+skinparam rectangleBorderColor #D1D5DB
+skinparam rectangleFontColor #111827
+skinparam rectangleFontSize 14
+
+skinparam noteBackgroundColor #FFFBEB
+skinparam noteBorderColor #D97706
 
 left to right direction
 
-actor "ลูกค้า" as Customer
-actor "ผู้ให้บริการ\n(ช่าง)" as Provider
-actor "ผู้ดูแลระบบ" as Admin
+actor "ลูกค้า\n(คนที่เรียกช่าง)" as Customer #DBEAFE
 
-rectangle "ระบบ FastHelp (Web App)" {
-  usecase "สมัครสมาชิก / เข้าสู่ระบบ" as UC01
-  usecase "รีเซ็ตรหัสผ่านทางอีเมล" as UC02
-  usecase "จัดการข้อมูลส่วนตัว" as UC03
-  usecase "ค้นหาและดูรายละเอียดบริการ" as UC04
-  usecase "จองบริการพร้อมพิกัดจุดนัดหมาย" as UC05
-  usecase "ชำระเงินผ่าน PromptPay QR" as UC06
-  usecase "รับงานและอัปเดตสถานะ" as UC07
-  usecase "แชทแบบเรียลไทม์\nข้อความ · รูปภาพ · ตำแหน่ง\nสถานะการพิมพ์ · ยืนยันการอ่าน" as UC08
-  usecase "รีวิวและให้คะแนน" as UC09
-  usecase "ยืนยันตัวตนผู้ให้บริการ" as UC10
-  usecase "จัดการบริการและดูสถิติ" as UC11
-  usecase "เปิด/ปิดการแจ้งเตือน Web Push" as UC12
-  usecase "รับการแจ้งเตือน\nข้อความใหม่ · งานใหม่ · สถานะงาน\nชำระเงิน · รีวิว" as UC13
-  usecase "ดูตำแหน่งนัดหมายบน Google Maps" as UC14
+rectangle "ระบบ FastHelp" as System {
+
+  package "โซนลูกค้า" as Z1 #EFF6FF {
+    package "การค้นหาและจองช่าง" as PB #FFFFFF {
+      usecase "ค้นหาบริการ\nและดูรายละเอียดช่าง" as UC04
+      usecase "จองช่าง\nเลือกวัน เวลา และสถานที่" as UC05
+      usecase "ชำระเงิน\nด้วย QR พร้อมเพย์" as UC06
+      usecase "ให้คะแนนและรีวิว\nหลังงานเสร็จ" as UC09
+    }
+  }
+
+  package "โซนใช้งานร่วมกัน" as Z2 #F9FAFB {
+    package "บัญชีผู้ใช้งาน" as PA #FFFFFF {
+      usecase "สมัครสมาชิก\nและเข้าสู่ระบบ" as UC01
+      usecase "ตั้งรหัสผ่านใหม่\nผ่านอีเมล" as UC02
+      usecase "แก้ไขข้อมูลส่วนตัว" as UC03
+    }
+
+    package "การสื่อสารและแจ้งเตือน" as PD #FFFFFF {
+      usecase "คุยแชทในระบบ\nส่งข้อความ รูป หรือพิกัด" as UC08
+      usecase "เปิด/ปิดการแจ้งเตือน" as UC12
+      usecase "รับการแจ้งเตือน\nเมื่อมีเหตุการณ์สำคัญ" as UC13
+    }
+  }
+
+  package "โซนช่างและผู้ดูแลระบบ" as Z3 #F0FDF4 {
+    package "การทำงานของช่าง" as PC #FFFFFF {
+      usecase "รับงานและอัปเดตสถานะ\nรับงาน → กำลังทำ → เสร็จสิ้น" as UC07
+      usecase "จัดการโปรไฟล์\nและการเปิดรับงาน" as UC10
+    }
+
+    package "การดูแลระบบ" as PE #FFFFFF {
+      usecase "จัดการรายการบริการ\nในระบบ" as UC11
+      usecase "ตรวจสอบช่าง\nและดูภาพรวมการใช้งาน" as UC14
+    }
+  }
+
+  Z1 -[hidden]right- Z2
+  Z2 -[hidden]right- Z3
+  PA -[hidden]down- PD
+  PC -[hidden]down- PE
 }
 
-Customer --> UC01
-Customer --> UC02
-Customer --> UC03
-Customer --> UC04
-Customer --> UC05
-Customer --> UC06
-Customer --> UC08
-Customer --> UC09
-Customer --> UC12
-Customer --> UC13
-Customer --> UC14
+actor "ช่าง/ผู้ให้บริการ\n(คนที่รับงาน)" as Provider #DCFCE7
+actor "ผู้ดูแลระบบ\n(แอดมิน)" as Admin #FEF3C7
 
-Provider --> UC01
-Provider --> UC02
-Provider --> UC03
-Provider --> UC04
-Provider --> UC07
-Provider --> UC08
-Provider --> UC12
-Provider --> UC13
-Provider --> UC14
+' ลูกค้า
+Customer -[#2563EB]-> UC01
+Customer -[#2563EB]-> UC02
+Customer -[#2563EB]-> UC03
+Customer -[#2563EB]-> UC04
+Customer -[#2563EB]-> UC05
+Customer -[#2563EB]-> UC06
+Customer -[#2563EB]-> UC08
+Customer -[#2563EB]-> UC09
+Customer -[#2563EB]-> UC12
+Customer -[#2563EB]-> UC13
 
-Admin --> UC01
-Admin --> UC03
-Admin --> UC10
-Admin --> UC11
-Admin --> UC12
-Admin --> UC13
+' ช่าง/ผู้ให้บริการ
+UC01 <-[#16A34A]- Provider
+UC02 <-[#16A34A]- Provider
+UC03 <-[#16A34A]- Provider
+UC07 <-[#16A34A]- Provider
+UC08 <-[#16A34A]- Provider
+UC10 <-[#16A34A]- Provider
+UC12 <-[#16A34A]- Provider
+UC13 <-[#16A34A]- Provider
 
-UC05 ..> UC14 : <<include>>
-UC05 ..> UC06 : <<include>>\nหลังช่างรับงาน
-UC07 ..> UC08 : <<include>>
-UC07 ..> UC13 : <<include>>\nแจ้งลูกค้าเมื่อรับงาน
-UC08 ..> UC13 : <<include>>\nข้อความใหม่
-UC09 ..> UC13 : <<include>>\nรีวิวใหม่
+' ผู้ดูแลระบบ
+UC01 <-[#D97706]- Admin
+UC03 <-[#D97706]- Admin
+UC11 <-[#D97706]- Admin
+UC14 <-[#D97706]- Admin
+UC12 <-[#D97706]- Admin
+UC13 <-[#D97706]- Admin
+
+legend right
+  |= สีเส้น |= ผู้ใช้งาน |
+  |<#2563EB>| ลูกค้า |
+  |<#16A34A>| ช่าง/ผู้ให้บริการ |
+  |<#D97706>| ผู้ดูแลระบบ |
+endlegend
 
 @enduml
