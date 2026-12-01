@@ -17,6 +17,7 @@ import { Alert } from "@/components/form";
 import { PromptPayQR } from "@/components/promptpay-qr";
 import { ReviewForm } from "@/components/review-form";
 import { PaymentBadge, StatusBadge } from "@/components/ui";
+import { ProviderTracking } from "@/components/provider-tracking";
 import {
   getBookingById,
   getBookingReads,
@@ -192,6 +193,22 @@ export default async function BookingDetailPage({
                   latitude={bookingLocation.latitude}
                   longitude={bookingLocation.longitude}
                   label={booking.location_label}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          {booking.provider_id &&
+          (booking.status === "accepted" || booking.status === "in_progress") ? (
+            <div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card">
+              <h2 className="font-display text-lg font-bold text-ink">
+                ติดตามช่างระหว่างเดินทาง
+              </h2>
+              <div className="mt-3">
+                <ProviderTracking
+                  bookingId={booking.id}
+                  providerName={booking.provider?.full_name || "ช่าง"}
+                  meetingPoint={bookingLocation}
                 />
               </div>
             </div>

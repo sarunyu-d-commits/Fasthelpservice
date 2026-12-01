@@ -106,6 +106,26 @@ create table if not exists public.booking_reads (
   primary key (booking_id, user_id)
 );
 
+-- ตำแหน่งสดของช่างระหว่างเดินทาง (1 booking = 1 row)
+create table if not exists public.provider_locations (
+  booking_id uuid primary key references public.bookings (id) on delete cascade,
+  provider_id uuid not null references public.profiles (id) on delete cascade,
+  latitude double precision not null check (latitude between -90 and 90),
+  longitude double precision not null check (longitude between -180 and 180),
+  accuracy_m double precision,
+  heading_deg double precision,
+  speed_mps double precision,
+  is_sharing boolean not null default false,
+  updated_at timestamptz not null default now(),
+  constraint provider_locations_heading_check
+    check (heading_deg is null or (heading_deg >= 0 and heading_deg < 360)),
+  constraint provider_locations_speed_check
+    check (speed_mps is null or speed_mps >= 0)
+);
+
+create index if not exists provider_locations_provider_idx
+  on public.provider_locations (provider_id, updated_at desc);
+
 -- Migration สำหรับฐานข้อมูลที่สร้างก่อนมีระบบตำแหน่ง/รูปภาพ/read receipt
 alter table public.bookings add column if not exists quantity integer not null default 1;
 do $$
@@ -238,6 +258,22 @@ as $$
   );
 $$;
 
+-- ช่างเขียนตำแหน่งได้เฉพาะงานที่ตัวเองรับและยังดำเนินการอยู่
+create or replace function public.can_share_provider_location(p_booking_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.bookings b
+    where b.id = p_booking_id
+      and b.provider_id = auth.uid()
+      and b.status in ('accepted', 'in_progress')
+  );
+$$;
+
 create or replace function public.shares_booking_with(p_profile_id uuid)
 returns boolean
 language sql
@@ -360,6 +396,29 @@ create trigger bookings_touch_updated_at
   before update on public.bookings
   for each row execute function public.touch_updated_at();
 
+-- ปิดการแชร์ตำแหน่งอัตโนมัติเมื่องานเสร็จหรือถูกยกเลิก
+create or replace function public.stop_provider_tracking_on_close()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.status in ('completed', 'cancelled') then
+    update public.provider_locations
+    set is_sharing = false,
+        updated_at = now()
+    where booking_id = new.id
+      and is_sharing;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists bookings_stop_provider_tracking on public.bookings;
+create trigger bookings_stop_provider_tracking
+  after update of status on public.bookings
+  for each row execute function public.stop_provider_tracking_on_close();
+
 -- สร้างโปรไฟล์อัตโนมัติเมื่อสมัครสมาชิก
 create or replace function public.handle_new_user()
 returns trigger
@@ -435,6 +494,7 @@ alter table public.provider_services enable row level security;
 alter table public.bookings enable row level security;
 alter table public.messages enable row level security;
 alter table public.booking_reads enable row level security;
+alter table public.provider_locations enable row level security;
 alter table public.reviews enable row level security;
 
 -- profiles
@@ -572,6 +632,34 @@ create policy "participants update own read state" on public.booking_reads
   for update using (user_id = auth.uid())
   with check (user_id = auth.uid() and public.is_booking_participant(booking_id));
 
+-- provider_locations (ตำแหน่งสด: เฉพาะคู่จอง/แอดมิน)
+drop policy if exists "participants read provider location" on public.provider_locations;
+create policy "participants read provider location" on public.provider_locations
+  for select using (
+    public.is_booking_participant(booking_id)
+    or public.is_admin()
+  );
+
+drop policy if exists "provider inserts own location" on public.provider_locations;
+create policy "provider inserts own location" on public.provider_locations
+  for insert with check (
+    provider_id = auth.uid()
+    and public.is_provider()
+    and public.can_share_provider_location(booking_id)
+  );
+
+drop policy if exists "provider updates own location" on public.provider_locations;
+create policy "provider updates own location" on public.provider_locations
+  for update using (provider_id = auth.uid())
+  with check (
+    provider_id = auth.uid()
+    and exists (
+      select 1 from public.bookings b
+      where b.id = provider_locations.booking_id
+        and b.provider_id = auth.uid()
+    )
+  );
+
 -- reviews
 drop policy if exists "reviews are readable" on public.reviews;
 create policy "reviews are readable" on public.reviews
@@ -604,6 +692,7 @@ grant select, insert, delete on public.provider_services to authenticated;
 grant select, insert, update on public.bookings to authenticated;
 grant select, insert on public.messages to authenticated;
 grant select, insert, update on public.booking_reads to authenticated;
+grant select, insert, update on public.provider_locations to authenticated;
 grant insert on public.reviews to authenticated;
 grant update on public.services to authenticated;
 
@@ -635,10 +724,20 @@ exception
 end;
 $$;
 
+-- ตำแหน่งช่างต้องอัปเดตที่หน้าลูกค้าทันที
+do $$
+begin
+  alter publication supabase_realtime add table public.provider_locations;
+exception
+  when duplicate_object then null;
+end;
+$$;
+
 -- UPDATE/DELETE บนตารางที่มี RLS จะไม่ส่ง event ถ้า replica identity เป็น default
 -- (Realtime ต้องใช้ OLD row ในการเช็ค select policy) → ต้องเป็น FULL
 alter table public.booking_reads replica identity full;
 alter table public.messages replica identity full;
+alter table public.provider_locations replica identity full;
 
 -- ---------------------------------------------------------------------------
 -- Chat images (private Supabase Storage)

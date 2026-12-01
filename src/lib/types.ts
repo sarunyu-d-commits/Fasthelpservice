@@ -85,6 +85,19 @@ export interface BookingRead {
   last_read_at: string;
 }
 
+// ตำแหน่งสดของช่างระหว่างเดินทาง (เห็นได้เฉพาะคู่จอง/แอดมิน)
+export interface ProviderLocation {
+  booking_id: string;
+  provider_id: string;
+  latitude: number;
+  longitude: number;
+  accuracy_m: number | null;
+  heading_deg: number | null;
+  speed_mps: number | null;
+  is_sharing: boolean;
+  updated_at: string;
+}
+
 export interface Review {
   id: string;
   booking_id: string;

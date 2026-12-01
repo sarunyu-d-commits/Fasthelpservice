@@ -53,6 +53,18 @@ export function formatDistance(km: number): string {
   return `${km.toFixed(1)} กม.`;
 }
 
+// ถ้าไม่มีตำแหน่งส่งมาต่อให้ถือว่าข้อมูลเก่า (เช่น ปิดหน้าเว็บไปแล้ว)
+export const PROVIDER_LOCATION_STALE_MS = 2 * 60 * 1000;
+
+export function isProviderLocationStale(
+  updatedAt: string | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (!updatedAt) return true;
+  const time = new Date(updatedAt).getTime();
+  return Number.isNaN(time) || now - time > PROVIDER_LOCATION_STALE_MS;
+}
+
 export function osmLink(
   lat: number,
   lng: number,
@@ -91,4 +103,20 @@ export function googleMapsEmbed(lat: number, lng: number, zoom = 15): string {
     output: "embed",
   });
   return `https://maps.google.com/maps?${params.toString()}`;
+}
+
+// เส้นทางขับรถจากตำแหน่งช่างไปจุดนัดหมาย (ไม่ต้องใช้ API key)
+export function googleMapsDirectionsLink(
+  fromLat: number,
+  fromLng: number,
+  toLat: number,
+  toLng: number,
+): string {
+  const params = new URLSearchParams({
+    api: "1",
+    origin: `${fromLat},${fromLng}`,
+    destination: `${toLat},${toLng}`,
+    travelmode: "driving",
+  });
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }

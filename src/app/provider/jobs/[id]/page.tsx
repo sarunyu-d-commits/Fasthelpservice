@@ -13,6 +13,7 @@ import {
   UserIcon,
 } from "@/components/icons";
 import { PaymentBadge, StatusBadge } from "@/components/ui";
+import { ProviderLocationShare } from "@/components/provider-location-share";
 import {
   getBookingById,
   getBookingReads,
@@ -157,6 +158,20 @@ export default async function ProviderJobPage({
                   latitude={bookingLocation.latitude}
                   longitude={bookingLocation.longitude}
                   label={booking.location_label}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          {booking.status === "accepted" || booking.status === "in_progress" ? (
+            <div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card">
+              <h2 className="font-display text-lg font-bold text-ink">
+                แชร์ตำแหน่งระหว่างเดินทาง
+              </h2>
+              <div className="mt-3">
+                <ProviderLocationShare
+                  bookingId={booking.id}
+                  providerId={user.id}
                 />
               </div>
             </div>
