@@ -10,7 +10,13 @@ const MIN_SEND_MS = 5_000;
 const HEARTBEAT_MS = 15_000;
 const MIN_MOVE_M = 15;
 
-type Coordinates = { latitude: number; longitude: number; accuracy: number };
+type Coordinates = {
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+  heading: number | null;
+  speed: number | null;
+};
 
 export function ProviderLocationShare({
   bookingId,
@@ -71,6 +77,8 @@ export function ProviderLocationShare({
           latitude: coords.latitude,
           longitude: coords.longitude,
           accuracy_m: Math.round(coords.accuracy),
+          heading_deg: coords.heading,
+          speed_mps: coords.speed,
           is_sharing: true,
           updated_at: updatedAt,
         } satisfies Partial<ProviderLocation>,
@@ -118,10 +126,20 @@ export function ProviderLocationShare({
 
     watchIdRef.current = navigator.geolocation.watchPosition(
       (position) => {
+        const heading = position.coords.heading;
+        const speed = position.coords.speed;
         void pushLocation({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
           accuracy: position.coords.accuracy ?? 0,
+          heading:
+            typeof heading === "number" && Number.isFinite(heading)
+              ? ((heading % 360) + 360) % 360
+              : null,
+          speed:
+            typeof speed === "number" && Number.isFinite(speed) && speed >= 0
+              ? speed
+              : null,
         });
       },
       (positionError) => {

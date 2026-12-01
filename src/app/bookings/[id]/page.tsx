@@ -208,6 +208,11 @@ export default async function BookingDetailPage({
                 <ProviderTracking
                   bookingId={booking.id}
                   providerName={booking.provider?.full_name || "ช่าง"}
+                  providerAvatarUrl={booking.provider?.avatar_url ?? null}
+                  providerPhone={booking.provider?.phone ?? null}
+                  providerRating={providerProfile?.rating_avg ?? null}
+                  providerRatingCount={providerProfile?.rating_count ?? 0}
+                  status={booking.status}
                   meetingPoint={bookingLocation}
                 />
               </div>
@@ -293,7 +298,10 @@ export default async function BookingDetailPage({
             </div>
           ) : null}
 
-          <div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card">
+          <div
+            id="chat"
+            className="scroll-mt-24 rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card"
+          >
             <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold text-ink">
               แชทกับผู้ให้บริการ
             </h2>

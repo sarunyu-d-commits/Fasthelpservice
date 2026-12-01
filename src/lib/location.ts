@@ -120,3 +120,88 @@ export function googleMapsDirectionsLink(
   });
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
+
+export type LatLngTuple = [number, number];
+
+export type DrivingRoute = {
+  distanceKm: number;
+  durationMin: number;
+  // [latitude, longitude] สำหรับ Leaflet
+  coordinates: LatLngTuple[];
+  source: "osrm" | "fallback";
+};
+
+// ประมาณการเส้นทางขับรถด้วย OSRM (บริการสาธารณะ ใช้ฟรี ไม่ต้องมี API key)
+// ถ้าเครือข่ายล่มหรือตอบช้า จะ fallback เป็นเส้นตรง + ความเร็วเฉลี่ยในเมือง
+export async function fetchDrivingRoute(
+  from: { latitude: number; longitude: number },
+  to: { latitude: number; longitude: number },
+  signal?: AbortSignal,
+): Promise<DrivingRoute> {
+  const fallback = (): DrivingRoute => {
+    const straightKm = haversineDistanceKm(
+      from.latitude,
+      from.longitude,
+      to.latitude,
+      to.longitude,
+    );
+    // ระยะขับจริงมักยาวกว่าเส้นตรงราว 30%
+    const distanceKm = straightKm * 1.3;
+    return {
+      distanceKm,
+      durationMin: Math.max(1, Math.round((distanceKm / 24) * 60)),
+      coordinates: [
+        [from.latitude, from.longitude],
+        [to.latitude, to.longitude],
+      ],
+      source: "fallback",
+    };
+  };
+
+  const url =
+    `https://router.project-osrm.org/route/v1/driving/` +
+    `${from.longitude},${from.latitude};${to.longitude},${to.latitude}` +
+    `?overview=full&geometries=geojson`;
+
+  // กันเคส OSRM ค้างแล้วป้าย "กำลังคำนวณเส้นทาง" ติดอยู่ forever
+  const requestController = new AbortController();
+  const timeout = setTimeout(() => requestController.abort(), 8_000);
+  const relayAbort = () => requestController.abort();
+  if (signal?.aborted) requestController.abort();
+  else signal?.addEventListener("abort", relayAbort, { once: true });
+
+  try {
+    const response = await fetch(url, {
+      signal: requestController.signal,
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) return fallback();
+
+    const data = (await response.json()) as {
+      routes?: {
+        distance?: number;
+        duration?: number;
+        geometry?: { coordinates?: [number, number][] };
+      }[];
+    };
+    const route = data.routes?.[0];
+    const coordinates = route?.geometry?.coordinates;
+    if (!route || !coordinates?.length) return fallback();
+
+    return {
+      distanceKm: (route.distance ?? 0) / 1000,
+      // เผื่อเวลาเล็กน้อยจากสภาพจราจร
+      durationMin: Math.max(
+        1,
+        Math.round(((route.duration ?? 0) / 60) * 1.15),
+      ),
+      coordinates: coordinates.map(([lng, lat]) => [lat, lng]),
+      source: "osrm",
+    };
+  } catch {
+    return fallback();
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", relayAbort);
+  }
+}
