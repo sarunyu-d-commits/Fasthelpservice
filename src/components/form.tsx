@@ -12,12 +12,15 @@ export function SubmitButton({
   children,
   pendingText = "กำลังดำเนินการ...",
   className = "",
+  pending: pendingProp,
 }: {
   children: ReactNode;
   pendingText?: string;
   className?: string;
+  pending?: boolean;
 }) {
-  const { pending } = useFormStatus();
+  const { pending: formPending } = useFormStatus();
+  const pending = pendingProp ?? formPending;
   return (
     <button
       type="submit"

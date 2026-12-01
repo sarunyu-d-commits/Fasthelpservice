@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { signOut } from "@/app/actions/auth";
 import { AccountForm } from "@/components/account-form";
 import { AvatarUpload } from "@/components/avatar-upload";
 import { PasswordForm } from "@/components/auth-forms";
+import { LogoutButton } from "@/components/logout-button";
 import { PushSubscribe } from "@/components/push-subscribe";
-import {
-  CalendarIcon,
-  ChevronRightIcon,
-  LogOutIcon,
-  WrenchIcon,
-} from "@/components/icons";
+import { CalendarIcon, ChevronRightIcon, WrenchIcon } from "@/components/icons";
 import { getProfile, getSessionUser } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 
@@ -145,15 +140,7 @@ export default async function AccountPage() {
         </div>
       </div>
 
-      <form action={signOut} className="mt-4">
-        <button
-          type="submit"
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white px-4 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-50"
-        >
-          <LogOutIcon className="size-4" />
-          ออกจากระบบ
-        </button>
-      </form>
+      <LogoutButton className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white px-4 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60" />
     </div>
   );
 }

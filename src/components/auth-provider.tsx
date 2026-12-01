@@ -3,7 +3,11 @@
 import type { Session } from "@supabase/supabase-js";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  createClient,
+  createResyncClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase/client";
 import type { AuthContext, Profile, Role } from "@/lib/types";
 
 const AuthStateContext = createContext<AuthContext | null>(null);
@@ -91,21 +95,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // หลัง login/logout server action จะ redirect แต่ layout ไม่ remount
   // → ตรวจ session ใหม่ทุกครั้งที่เปลี่ยนหน้า เพื่อให้ header/nav อัปเดตทันที
+  // ต้องใช้ client ใหม่ (ไม่ใช่ singleton) เพราะ singleton จำ session เดิมใน memory
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
-    const supabase = createClient();
+    const supabase = createResyncClient();
     let active = true;
     void supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
       const user = data.session?.user;
       const nextId = user?.id ?? null;
       if (authIdRef.current === nextId) return;
-      const changed = true;
 
       if (!user) {
         authIdRef.current = null;
         setAuth(null);
-        if (changed) router.refresh();
+        router.refresh();
         return;
       }
 

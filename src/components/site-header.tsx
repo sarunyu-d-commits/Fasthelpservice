@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { signOut } from "@/app/actions/auth";
 import { useAuth } from "./auth-provider";
-import { LogOutIcon, MapPinIcon } from "./icons";
+import { LogoutButton } from "./logout-button";
+import { MapPinIcon } from "./icons";
 import { Logo } from "./logo";
 
 const customerNav = [
@@ -78,15 +78,10 @@ export function SiteHeader() {
                 )}
                 <span className="hidden max-w-28 truncate sm:block">บัญชี</span>
               </Link>
-              <form action={signOut}>
-                <button
-                  type="submit"
-                  className="grid size-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-                  aria-label="ออกจากระบบ"
-                >
-                  <LogOutIcon className="size-4" />
-                </button>
-              </form>
+              <LogoutButton
+                compact
+                className="grid size-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60"
+              />
             </>
           ) : (
             <>

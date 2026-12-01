@@ -1,24 +1,74 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   requestPasswordReset,
-  signIn,
   signUp,
   updatePassword,
   type AuthFormState,
 } from "@/app/actions/auth";
+import { translateAuthError } from "@/lib/auth-errors";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { Alert, SubmitButton, inputClass, labelClass } from "./form";
 
 const initialState: AuthFormState = {};
 
+function safeNext(value: string | undefined) {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
+  if (value.startsWith("/login") || value.startsWith("/register")) return "/";
+  return value;
+}
+
 export function LoginForm({ next }: { next?: string }) {
-  const [state, action] = useActionState(signIn, initialState);
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+
+    if (!email || !password) {
+      setError("กรุณากรอกอีเมลและรหัสผ่าน");
+      return;
+    }
+    if (!isSupabaseConfigured()) {
+      setError(
+        "ยังไม่ได้ตั้งค่า Supabase กรุณาใส่ NEXT_PUBLIC_SUPABASE_URL และ NEXT_PUBLIC_SUPABASE_ANON_KEY ใน .env.local",
+      );
+      return;
+    }
+
+    setError(null);
+
+    // ล็อกอินผ่าน browser client โดยตรง เพื่อให้ singleton client มี session
+    // และ onAuthStateChange ยิงอัปเดต header/nav ทันทีโดยไม่ต้องรีเฟรช
+    const supabase = createClient();
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (signInError) {
+      setError(translateAuthError(signInError.message));
+      return;
+    }
+
+    const target = safeNext(next);
+    startTransition(() => {
+      router.push(target);
+    });
+  }
 
   return (
-    <form action={action} className="space-y-4">
-      {state?.error ? <Alert>{state.error}</Alert> : null}
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {error ? <Alert>{error}</Alert> : null}
 
       <div>
         <label htmlFor="email" className={labelClass}>
@@ -61,7 +111,7 @@ export function LoginForm({ next }: { next?: string }) {
 
       <input type="hidden" name="next" value={next ?? ""} />
 
-      <SubmitButton pendingText="กำลังเข้าสู่ระบบ...">
+      <SubmitButton pending={pending} pendingText="กำลังเข้าสู่ระบบ...">
         เข้าสู่ระบบ
       </SubmitButton>
 
