@@ -311,12 +311,20 @@ export default async function BookingDetailPage({
           <div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card">
             <h2 className="font-display text-lg font-bold text-ink">ผู้ให้บริการ</h2>
             {booking.provider ? (
-              <div className="mt-3 flex items-center gap-3">
-                <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 font-semibold text-blue-700 ring-1 ring-blue-100/70">
-                  {booking.provider.full_name.charAt(0) || "ช"}
+              <Link
+                href={`/providers/${booking.provider_id}`}
+                className="mt-3 flex items-center gap-3 rounded-2xl transition hover:opacity-90"
+              >
+                <span className="grid size-11 place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 font-semibold text-blue-700 ring-1 ring-blue-100/70">
+                  {booking.provider.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={booking.provider.avatar_url} alt="" className="size-full object-cover" />
+                  ) : (
+                    booking.provider.full_name.charAt(0) || "ช"
+                  )}
                 </span>
-                <div>
-                  <p className="font-medium text-slate-900">
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-900 underline decoration-slate-200 underline-offset-2">
                     {booking.provider.full_name}
                   </p>
                   <p className="flex items-center gap-1 text-xs text-slate-500">
@@ -326,7 +334,7 @@ export default async function BookingDetailPage({
                       : "ยังไม่มีรีวิว"}
                   </p>
                 </div>
-              </div>
+              </Link>
             ) : (
               <p className="mt-2 text-sm text-slate-500">
                 กำลังรอช่างรับงาน เมื่อมีช่างรับงาน สถานะจะอัปเดตที่หน้านี้

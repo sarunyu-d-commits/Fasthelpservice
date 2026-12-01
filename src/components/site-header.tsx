@@ -28,6 +28,7 @@ export function SiteHeader() {
   const auth = useAuth();
   const name = auth?.profile?.full_name || auth?.user.email || "";
   const initial = name.trim().charAt(0).toUpperCase() || "U";
+  const avatarUrl = auth?.profile?.avatar_url ?? null;
   const role = auth?.profile?.role;
   const nav =
     role === "provider" ? providerNav : role === "admin" ? adminNav : customerNav;
@@ -63,9 +64,18 @@ export function SiteHeader() {
                 className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-200 hover:text-blue-700"
                 aria-label="บัญชีของฉัน"
               >
-                <span className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-sky-500 text-sm font-bold text-white">
-                  {initial}
-                </span>
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={avatarUrl}
+                    alt=""
+                    className="size-8 rounded-full object-cover ring-1 ring-slate-200"
+                  />
+                ) : (
+                  <span className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-sky-500 text-sm font-bold text-white">
+                    {initial}
+                  </span>
+                )}
                 <span className="hidden max-w-28 truncate sm:block">บัญชี</span>
               </Link>
               <form action={signOut}>

@@ -458,6 +458,34 @@ export async function getProviderServiceIds(
   }
 }
 
+export async function getProviderPublicById(
+  id: string,
+): Promise<(ProviderWithProfile & { services: Service[] }) | null> {
+  if (!isSupabaseConfigured()) return null;
+
+  try {
+    const supabase = await createClient();
+    const [{ data: provider, error }, serviceIds, services] = await Promise.all([
+      supabase
+        .from("provider_profiles")
+        .select("*, profile:profiles!provider_profiles_id_fkey(*)")
+        .eq("id", id)
+        .maybeSingle(),
+      getProviderServiceIds(id),
+      getServices(),
+    ]);
+
+    if (error || !provider) return null;
+    const serviceSet = new Set(serviceIds);
+    return {
+      ...(provider as unknown as ProviderWithProfile),
+      services: services.filter((service) => serviceSet.has(service.id)),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export type ReviewWithNames = Review & {
   customer_name: string | null;
   provider_name: string | null;

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Session } from "@supabase/supabase-js";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { AuthContext, Profile, Role } from "@/lib/types";
@@ -31,6 +32,9 @@ function profileFromSession(session: Session | null): Profile {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [auth, setAuth] = useState<AuthContext | null>(null);
   const requestId = useRef(0);
+  const authIdRef = useRef<string | null>(null);
+  const pathname = usePathname();
+  const router = useRouter();
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -43,10 +47,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const id = ++requestId.current;
 
       if (!user) {
+        authIdRef.current = null;
         setAuth(null);
         return;
       }
 
+      authIdRef.current = user.id;
       setAuth({
         user: { id: user.id, email: user.email },
         profile: profileFromSession(session),
@@ -80,6 +86,80 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
       subscription.unsubscribe();
+    };
+  }, []);
+
+  // หลัง login/logout server action จะ redirect แต่ layout ไม่ remount
+  // → ตรวจ session ใหม่ทุกครั้งที่เปลี่ยนหน้า เพื่อให้ header/nav อัปเดตทันที
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    const supabase = createClient();
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      const user = data.session?.user;
+      const nextId = user?.id ?? null;
+      if (authIdRef.current === nextId) return;
+      const changed = true;
+
+      if (!user) {
+        authIdRef.current = null;
+        setAuth(null);
+        if (changed) router.refresh();
+        return;
+      }
+
+      authIdRef.current = user.id;
+      setAuth({
+        user: { id: user.id, email: user.email },
+        profile: profileFromSession(data.session),
+      });
+      router.refresh();
+
+      // เติม profile จริงในพื้นหลัง
+      const id = ++requestId.current;
+      void supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle()
+        .then(({ data: profile }) => {
+          if (!active || requestId.current !== id || !profile) return;
+          setAuth({
+            user: { id: user.id, email: user.email },
+            profile: profile as Profile,
+          });
+        });
+    });
+    return () => {
+      active = false;
+    };
+  }, [pathname, router]);
+
+  // อัปเดต avatar/profile ทันทีหลังอัปโหลดรูป (same-page, no pathname change)
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    const supabase = createClient();
+    let active = true;
+    function onProfileUpdated() {
+      void supabase.auth.getSession().then(async ({ data }) => {
+        if (!active || !data.session?.user) return;
+        const user = data.session.user;
+        const id = ++requestId.current;
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (!active || requestId.current !== id || !profile) return;
+        authIdRef.current = user.id;
+        setAuth({ user: { id: user.id, email: user.email }, profile: profile as Profile });
+      });
+    }
+    window.addEventListener("fasthelp:profile-updated", onProfileUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener("fasthelp:profile-updated", onProfileUpdated);
     };
   }, []);
 

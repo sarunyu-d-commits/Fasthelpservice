@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { AccountForm } from "@/components/account-form";
+import { AvatarUpload } from "@/components/avatar-upload";
 import { PasswordForm } from "@/components/auth-forms";
 import { PushSubscribe } from "@/components/push-subscribe";
 import {
@@ -49,9 +50,11 @@ export default async function AccountPage() {
       <div className="relative mt-5 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-sky-700 p-5 text-white shadow-lg shadow-blue-900/20">
         <div className="pointer-events-none absolute -right-10 -top-12 size-40 rounded-full bg-white/10 blur-2xl" />
         <div className="relative flex items-center gap-4">
-          <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-2xl font-bold text-white ring-1 ring-white/25 backdrop-blur">
-            {initial}
-          </span>
+          <AvatarUpload
+            userId={user.id}
+            currentUrl={profile?.avatar_url ?? null}
+            initial={initial}
+          />
           <div className="min-w-0">
             <p className="truncate font-display text-lg font-bold">
               {profile?.full_name || "ยังไม่ได้ระบุชื่อ"}
