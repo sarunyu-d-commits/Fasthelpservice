@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 type AuthError = {
   code: string;
@@ -60,22 +59,25 @@ function cleanAuthHash() {
   window.history.replaceState(null, "", `${url.pathname}${url.search}`);
 }
 
+function subscribeNoop() {
+  return () => {};
+}
+
 export function AuthErrorNotice() {
-  const searchParams = useSearchParams();
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const [dismissed, setDismissed] = useState(false);
 
+  if (!mounted || dismissed) return null;
+
+  const searchParams = new URLSearchParams(window.location.search);
   const code = searchParams.get("error_code") ?? searchParams.get("error");
-
-  useEffect(() => {
-    if (code) cleanAuthHash();
-  }, [code]);
-
-  if (dismissed || !code) return null;
+  if (!code) return null;
 
   const error: AuthError = {
     code,
     description: searchParams.get("error_description") ?? undefined,
   };
+  cleanAuthHash();
 
   const info = ERROR_MESSAGES[error.code] ?? GENERIC_INFO;
 

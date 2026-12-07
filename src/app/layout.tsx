@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Thai } from "next/font/google";
-import { Suspense } from "react";
 import { AuthErrorNotice } from "@/components/auth-error-notice";
 import { AuthProvider } from "@/components/auth-provider";
 import { BottomNav } from "@/components/bottom-nav";
@@ -84,9 +83,7 @@ export default function RootLayout({
             <a href="#main-content" className="skip-link">
               ????????????????????
             </a>
-            <Suspense fallback={null}>
-              <AuthErrorNotice />
-            </Suspense>
+            <AuthErrorNotice />
             <SiteHeader />
             <main id="main-content" tabIndex={-1} className="flex-1 pb-28 md:pb-10">{children}</main>
             <BottomNav />

@@ -21,6 +21,7 @@ import {
 } from "@/lib/data";
 import { formatTHB } from "@/lib/format";
 
+
 export async function generateMetadata({
   params,
 }: {
@@ -28,16 +29,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const service = await getServiceBySlug(slug);
-  if (!service) {
-    notFound();
-  }
+  if (!service) notFound();
+
   return {
     title: service.name,
-    description: service.description || `?????????${service.name}??? FastHelp`,
+    description: service.description || `?????????${service.name}??? FastHelp ???????`,
     alternates: { canonical: `/services/${service.slug}` },
     openGraph: {
       title: `${service.name} | FastHelp`,
-      description: service.description || `?????????${service.name}??? FastHelp`,
+      description: service.description || `?????????${service.name}??? FastHelp ???????`,
       url: `/services/${service.slug}`,
       type: "website",
       images: [{ url: "/icons/icon.svg", width: 512, height: 512, alt: "FastHelp" }],
@@ -45,7 +45,7 @@ export async function generateMetadata({
     twitter: {
       card: "summary",
       title: `${service.name} | FastHelp`,
-      description: service.description || `?????????${service.name}??? FastHelp`,
+      description: service.description || `?????????${service.name}??? FastHelp ???????`,
       images: ["/icons/icon.svg"],
     },
   };
@@ -74,13 +74,12 @@ export default async function ServiceDetailPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const [{ slug }, user] = await Promise.all([params, getSessionUser()]);
-  const [service, profile] = await Promise.all([
-    getServiceBySlug(slug),
-    user ? getProfile(user.id) : Promise.resolve(null),
-  ]);
-
+  const { slug } = await params;
+  const service = await getServiceBySlug(slug);
   if (!service) notFound();
+
+  const user = await getSessionUser();
+  const profile = user ? await getProfile(user.id) : null;
 
   const providerIds = await getProviderIdsForService(service.id);
   const reviews = await getReviewsForProviders(providerIds);
