@@ -14,18 +14,45 @@ const notoThai = Noto_Sans_Thai({
   display: "swap",
 });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const appTitle = "FastHelp - ?????????????????????????????";
+const appDescription =
+  "????????????????????????????? ???????? ?????? ????? ??????????? ??????? ???????????? ????????????????";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
-  ),
+  metadataBase: new URL(appUrl),
   title: {
-    default: "FastHelp — เรียกช่างและบริการถึงบ้าน",
+    default: appTitle,
     template: "%s | FastHelp",
   },
-  description:
-    "เรียกช่างและบริการถึงบ้าน ล้างแอร์ ทำความสะอาด เปลี่ยนแบตเตอรี่ ซ่อมไฟฟ้า และอีกมากมาย",
+  description: appDescription,
   applicationName: "FastHelp",
   manifest: "/manifest.webmanifest",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "th_TH",
+    url: appUrl,
+    siteName: "FastHelp",
+    title: appTitle,
+    description: appDescription,
+    images: [
+      {
+        url: "/icons/icon.svg",
+        width: 512,
+        height: 512,
+        alt: "FastHelp",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: appTitle,
+    description: appDescription,
+    images: ["/icons/icon.svg"],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -54,11 +81,14 @@ export default function RootLayout({
       <body className="min-h-full font-sans">
         <AuthProvider>
           <div className="relative flex min-h-dvh w-full flex-col">
+            <a href="#main-content" className="skip-link">
+              ????????????????????
+            </a>
             <Suspense fallback={null}>
               <AuthErrorNotice />
             </Suspense>
             <SiteHeader />
-            <main className="flex-1 pb-28 md:pb-10">{children}</main>
+            <main id="main-content" tabIndex={-1} className="flex-1 pb-28 md:pb-10">{children}</main>
             <BottomNav />
           </div>
           <PwaRegister />

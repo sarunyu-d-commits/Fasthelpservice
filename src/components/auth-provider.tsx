@@ -45,6 +45,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const supabase = createClient();
     let active = true;
+    const IDLE_MS = 30 * 60 * 1000;
+    let idleTimer: number | null = null;
+
+    async function signOutForIdle() {
+      if (!authIdRef.current) return;
+      try {
+        await supabase.auth.signOut();
+      } finally {
+        authIdRef.current = null;
+        setAuth(null);
+        router.push("/login?next=" + encodeURIComponent(window.location.pathname || "/"));
+        router.refresh();
+      }
+    }
+
+    function resetIdle() {
+      if (!authIdRef.current) return;
+      if (idleTimer) window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => { void signOutForIdle(); }, IDLE_MS);
+    }
+
+    const idleEvents: Array<keyof WindowEventMap> = ["mousemove", "keydown", "click", "scroll", "touchstart"];
+    for (const ev of idleEvents) window.addEventListener(ev, resetIdle, { passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) resetIdle();
+    });
 
     function applySession(session: Session | null) {
       const user = session?.user;
@@ -53,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!user) {
         authIdRef.current = null;
         setAuth(null);
+        if (idleTimer) window.clearTimeout(idleTimer);
         return;
       }
 
@@ -61,6 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: { id: user.id, email: user.email },
         profile: profileFromSession(session),
       });
+      resetIdle();
 
       // เติมข้อมูลจริงจาก profiles ในพื้นหลัง
       void supabase
@@ -89,8 +117,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       active = false;
+      if (idleTimer) window.clearTimeout(idleTimer);
+      for (const ev of idleEvents) window.removeEventListener(ev, resetIdle);
       subscription.unsubscribe();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // หลัง login/logout server action จะ redirect แต่ layout ไม่ remount

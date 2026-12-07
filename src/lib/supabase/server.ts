@@ -22,7 +22,13 @@ export async function createClient() {
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options),
+              cookieStore.set(name, value, {
+                ...options,
+                httpOnly: options?.httpOnly ?? true,
+                sameSite: options?.sameSite ?? "lax",
+                secure: options?.secure ?? process.env.NODE_ENV === "production",
+                path: options?.path ?? "/",
+              }),
             );
           } catch {
             // Called from a Server Component - safe to ignore when proxy

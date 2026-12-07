@@ -80,7 +80,7 @@ export function LoginForm({ next }: { next?: string }) {
           type="email"
           autoComplete="email"
           required
-          placeholder="you@example.com"
+          placeholder="name@email.com"
           className={inputClass}
         />
       </div>
@@ -143,7 +143,7 @@ export function ForgotPasswordForm() {
           type="email"
           autoComplete="email"
           required
-          placeholder="you@example.com"
+          placeholder="name@email.com"
           className={inputClass}
         />
       </div>
@@ -308,7 +308,7 @@ export function RegisterForm({
           type="email"
           autoComplete="email"
           required
-          placeholder="you@example.com"
+          placeholder="name@email.com"
           className={inputClass}
         />
       </div>

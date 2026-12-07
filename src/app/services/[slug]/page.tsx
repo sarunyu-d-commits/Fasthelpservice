@@ -28,7 +28,27 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const service = await getServiceBySlug(slug);
-  return { title: service?.name ?? "ไม่พบบริการ" };
+  if (!service) {
+    notFound();
+  }
+  return {
+    title: service.name,
+    description: service.description || `?????????${service.name}??? FastHelp`,
+    alternates: { canonical: `/services/${service.slug}` },
+    openGraph: {
+      title: `${service.name} | FastHelp`,
+      description: service.description || `?????????${service.name}??? FastHelp`,
+      url: `/services/${service.slug}`,
+      type: "website",
+      images: [{ url: "/icons/icon.svg", width: 512, height: 512, alt: "FastHelp" }],
+    },
+    twitter: {
+      card: "summary",
+      title: `${service.name} | FastHelp`,
+      description: service.description || `?????????${service.name}??? FastHelp`,
+      images: ["/icons/icon.svg"],
+    },
+  };
 }
 
 const perks = [
