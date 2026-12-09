@@ -33,11 +33,11 @@ export async function generateMetadata({
 
   return {
     title: service.name,
-    description: service.description || `?????????${service.name}??? FastHelp ???????`,
+    description: service.description || `จองบริการ${service.name}กับ FastHelp วันนี้`,
     alternates: { canonical: `/services/${service.slug}` },
     openGraph: {
       title: `${service.name} | FastHelp`,
-      description: service.description || `?????????${service.name}??? FastHelp ???????`,
+      description: service.description || `จองบริการ${service.name}กับ FastHelp วันนี้`,
       url: `/services/${service.slug}`,
       type: "website",
       images: [{ url: "/icons/icon.svg", width: 512, height: 512, alt: "FastHelp" }],
@@ -45,7 +45,7 @@ export async function generateMetadata({
     twitter: {
       card: "summary",
       title: `${service.name} | FastHelp`,
-      description: service.description || `?????????${service.name}??? FastHelp ???????`,
+      description: service.description || `จองบริการ${service.name}กับ FastHelp วันนี้`,
       images: ["/icons/icon.svg"],
     },
   };
