@@ -933,7 +933,9 @@ NUMBERS(
         "รันไฟล์ supabase/schema.sql ทั้งไฟล์เพื่อสร้างตาราง RLS Trigger Realtime bucket chat-images นโยบาย Storage และข้อมูลบริการเริ่มต้น "
         "ตามด้วย ENABLE_WEB_PUSH.sql (ตาราง push_subscriptions) FIX_ADMIN_LOGIN.sql และ FIX_PROVIDER_SELF_VERIFY.sql",
         "ไปที่ Project Settings → API คัดลอก Project URL และ anon public key ใส่ใน .env.local",
-        "ในช่วงทดสอบสามารถปิด Confirm email ใน Authentication → Providers → Email เพื่อให้สมัครแล้วใช้งานได้ทันที",
+        "ปิด Confirm email ใน Authentication → Providers → Email (โปรเจกต์นี้ตั้งค่า mailer_autoconfirm = true) "
+        "เพื่อให้สมัครแล้วใช้งานได้ทันทีโดยไม่ต้องรออีเมล เหมาะกับสภาพแวดล้อมสาธิตที่โควต้าส่งเมลจำกัด "
+        "หากต้องการเปิดใช้ ให้ตั้งเทมเพลต Confirm signup ตาม supabase/EMAIL_TEMPLATES.md ก่อนแล้วจึงสลับเป็นเปิด",
         "สร้างแอดมินคนแรกด้วยคำสั่ง SQL ที่ระบุในตอนท้ายของ schema.sql โดยเปลี่ยนอีเมลให้ตรงกับบัญชีจริง",
     ]
 )

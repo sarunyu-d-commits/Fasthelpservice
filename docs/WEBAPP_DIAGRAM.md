@@ -199,6 +199,7 @@ sequenceDiagram
 
   Note over CB,A: ลิงก์เสีย/หมดอายุ → /forgot-password?error_code=otp_expired
   Note over W,CB: มือถือใช้ deep link fasthelp://auth/callback
+  Note over CB: /auth/confirm เป็น alias ที่ forward มาที่ /auth/callback (รองรับเทมเพลตเก่า)
 ```
 
 ---

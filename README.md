@@ -44,8 +44,13 @@ NEXT_PUBLIC_PROMPTPAY_NAME=FastHelp
    - สร้างตาราง, RLS policies, triggers, realtime และข้อมูลบริการเริ่มต้น
    - หากเคยรันไปแล้ว ให้รันซ้ำเพื่ออัปเดต policy/trigger ล่าสุด
 3. ไปที่ **Project Settings → API** คัดลอก `Project URL` และ `anon public key` ใส่ `.env.local`
-4. (แนะนำสำหรับทดสอบ) **Authentication → Providers → Email** ปิด "Confirm email"
-   เพื่อให้สมัครแล้วเข้าใช้งานได้ทันที
+4. **Authentication → Providers → Email** — โปรเจกต์นี้ปิด "Confirm email"
+   (`mailer_autoconfirm = true`) เพื่อให้สมัครแล้วเข้าใช้งานได้ทันทีโดยไม่ต้องรออีเมล
+   เหมาะกับสภาพแวดล้อมสาธิต/สอบโครงงานที่โควต้าส่งเมลจำกัด (Brevo 30 ฉบับ/ชั่วโมง)
+   - โค้ดรองรับทั้งสองโหมดแล้ว: ถ้าเปิด Confirm email หน้า `/register` จะขึ้นข้อความ
+     "สมัครสำเร็จ! กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชี" แทนการพาเข้าใช้งานทันที
+   - ถ้าต้องการเปิดเพื่อความปลอดภัยจริง ให้ทำข้อ 5 ให้เสร็จก่อน แล้วค่อยสลับเป็นเปิด
+     (Authentication → Providers → Email → Confirm email) จากนั้นทดสอบสมัครใหม่หนึ่งครั้ง
 5. ถ้าเปิดใช้ลิงก์ยืนยันอีเมล/รีเซ็ตรหัสผ่าน ให้ตั้งเทมเพลตอีเมลตาม
    [`supabase/EMAIL_TEMPLATES.md`](supabase/EMAIL_TEMPLATES.md) เพื่อให้ลิงก์
    ใช้งานได้แม้เปิดจากอุปกรณ์อื่น (ไม่ใช่เบราว์เซอร์เดิมที่ขอลิงก์)

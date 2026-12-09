@@ -443,7 +443,7 @@ FastHelp เป็นระบบที่มีผู้ใช้สามบ�
 1. สร้างโปรเจกต์ที่ https://supabase.com แล้วเปิด SQL Editor
 2. รันไฟล์ supabase/schema.sql ทั้งไฟล์เพื่อสร้างตาราง RLS Trigger Realtime bucket chat-images นโยบาย Storage และข้อมูลบริการเริ่มต้น ตามด้วย ENABLE_WEB_PUSH.sql (ตาราง push_subscriptions) FIX_ADMIN_LOGIN.sql และ FIX_PROVIDER_SELF_VERIFY.sql
 3. ไปที่ Project Settings → API คัดลอก Project URL และ anon public key ใส่ใน .env.local
-4. ในช่วงทดสอบสามารถปิด Confirm email ใน Authentication → Providers → Email เพื่อให้สมัครแล้วใช้งานได้ทันที
+4. ปิด Confirm email ใน Authentication → Providers → Email (โปรเจกต์นี้ตั้งค่า mailer_autoconfirm = true) เพื่อให้สมัครแล้วใช้งานได้ทันทีโดยไม่ต้องรออีเมล เหมาะกับสภาพแวดล้อมสาธิตที่โควต้าส่งเมลจำกัด หากต้องการเปิดใช้ ให้ตั้งเทมเพลต Confirm signup ตาม supabase/EMAIL_TEMPLATES.md ก่อนแล้วจึงสลับเป็นเปิด
 5. สร้างแอดมินคนแรกด้วยคำสั่ง SQL ที่ระบุในตอนท้ายของ schema.sql โดยเปลี่ยนอีเมลให้ตรงกับบัญชีจริง
 
 > **หมายเหตุ:** หากเคยรัน schema.sql ไปแล้ว สามารถรันซ้ำได้ เนื่องจากสคริปต์ใช้ create table if not exists, alter table ... add column if not exists, drop policy if exists และ on conflict do nothing สำหรับข้อมูลเริ่มต้น ต้องรันสคริปต์นี้บนโปรเจกต์ Supabase จริงก่อนใช้งานพิกัดจุดนัดหมายและแชทแบบสมบูรณ์
