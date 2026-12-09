@@ -186,7 +186,7 @@ export default function ProviderJobScreen() {
         <View style={styles.customerRow}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
-              {personName(booking.customer, "ล").charAt(0)}
+              {booking.customer?.full_name?.trim().charAt(0) || "ล"}
             </Text>
           </View>
           <View style={styles.infoBody}>

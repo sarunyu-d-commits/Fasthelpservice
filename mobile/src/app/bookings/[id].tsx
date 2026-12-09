@@ -344,7 +344,7 @@ export default function BookingDetailScreen() {
             <View style={styles.providerRow}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>
-                  {personName(booking.provider, "ช").charAt(0)}
+                  {booking.provider.full_name?.trim().charAt(0) || "ช"}
                 </Text>
               </View>
               <View style={styles.providerBody}>
