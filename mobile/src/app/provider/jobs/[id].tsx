@@ -209,6 +209,35 @@ export default function ProviderJobScreen() {
         ) : null}
       </Card>
 
+      {booking.review ? (
+        <Card style={styles.gap}>
+          <Text style={styles.sectionTitle}>รีวิวจากลูกค้า</Text>
+          <Text style={styles.stars}>
+            {[1, 2, 3, 4, 5].map((value) => (
+              <Text
+                key={value}
+                style={value <= booking.review!.rating ? styles.starOn : styles.starOff}
+              >
+                ★
+              </Text>
+            ))}
+            <Text style={styles.ratingText}> {booking.review.rating}/5</Text>
+          </Text>
+          {booking.review.comment ? (
+            <Text style={styles.reviewText}>{booking.review.comment}</Text>
+          ) : (
+            <Text style={styles.muted}>ไม่ได้ระบุความคิดเห็น</Text>
+          )}
+        </Card>
+      ) : booking.status === "completed" ? (
+        <Card style={styles.gap}>
+          <Text style={styles.sectionTitle}>รีวิวจากลูกค้า</Text>
+          <Text style={styles.muted}>
+            งานนี้เสร็จสิ้นแล้ว — รอลูกค้าให้คะแนน
+          </Text>
+        </Card>
+      ) : null}
+
       <Card style={styles.gap}>
         <Text style={styles.sectionTitle}>อัปเดตสถานะงาน</Text>
 
@@ -379,5 +408,28 @@ const styles = StyleSheet.create({
   muted: {
     fontSize: 13,
     color: colors.slate500,
+  },
+  stars: {
+    flexDirection: "row",
+    gap: 2,
+  },
+  starOn: {
+    fontSize: 20,
+    color: "#fbbf24",
+  },
+  starOff: {
+    fontSize: 20,
+    color: colors.slate200,
+  },
+  ratingText: {
+    fontSize: 13,
+    fontWeight: font.semibold,
+    color: colors.slate600,
+  },
+  reviewText: {
+    marginTop: spacing.xs,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.slate600,
   },
 });

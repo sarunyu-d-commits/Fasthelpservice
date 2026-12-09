@@ -10,6 +10,7 @@ import {
   CalendarIcon,
   CheckIcon,
   MapPinIcon,
+  StarIcon,
   UserIcon,
 } from "@/components/icons";
 import { PaymentBadge, StatusBadge } from "@/components/ui";
@@ -216,6 +217,45 @@ export default async function ProviderJobPage({
               </a>
             ) : null}
           </div>
+
+          {booking.review ? (
+            <div className="rounded-3xl border border-amber-200/80 bg-amber-50/40 p-5 shadow-card">
+              <h2 className="font-display text-lg font-bold text-ink">
+                รีวิวจากลูกค้า
+              </h2>
+              <div className="mt-2 flex items-center gap-1">
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <StarIcon
+                    key={value}
+                    className={`size-5 ${
+                      value <= booking.review!.rating
+                        ? "text-amber-400"
+                        : "text-slate-200"
+                    }`}
+                  />
+                ))}
+                <span className="ml-1 text-sm font-semibold text-slate-700">
+                  {booking.review.rating}/5
+                </span>
+              </div>
+              {booking.review.comment ? (
+                <p className="mt-2 text-sm text-slate-600">
+                  {booking.review.comment}
+                </p>
+              ) : (
+                <p className="mt-2 text-sm text-slate-400">ไม่ได้ระบุความคิดเห็น</p>
+              )}
+            </div>
+          ) : booking.status === "completed" ? (
+            <div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card">
+              <h2 className="font-display text-lg font-bold text-ink">
+                รีวิวจากลูกค้า
+              </h2>
+              <p className="mt-2 text-sm text-slate-500">
+                งานนี้เสร็จสิ้นแล้ว — รอลูกค้าให้คะแนน
+              </p>
+            </div>
+          ) : null}
 
           <div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card">
             <h2 className="font-display text-lg font-bold text-ink">อัปเดตสถานะงาน</h2>

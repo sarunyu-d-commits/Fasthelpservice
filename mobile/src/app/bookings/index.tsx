@@ -118,6 +118,11 @@ export default function BookingsScreen() {
                     <Text style={styles.chevron}>→</Text>
                   </View>
                 </View>
+                {booking.status === "completed" && !booking.review ? (
+                  <Text style={styles.reviewHint}>
+                    ⭐ งานเสร็จแล้ว — แตะเพื่อให้คะแนนช่าง
+                  </Text>
+                ) : null}
               </View>
             </Pressable>
           ))}
@@ -222,6 +227,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: font.bold,
     color: colors.blue600,
+  },
+  reviewHint: {
+    marginTop: spacing.xs,
+    fontSize: 12,
+    fontWeight: font.semibold,
+    color: "#b45309",
   },
   primaryButton: {
     backgroundColor: colors.blue600,

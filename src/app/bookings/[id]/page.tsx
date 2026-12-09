@@ -265,10 +265,16 @@ export default async function BookingDetailPage({
           </div>
 
           {canReview ? (
-            <div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card">
+            <div
+              id="review"
+              className="scroll-mt-24 rounded-3xl border border-amber-200/80 bg-amber-50/40 p-5 shadow-card"
+            >
               <h2 className="font-display text-lg font-bold text-ink">
                 ให้คะแนนผู้ให้บริการ
               </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                งานนี้เสร็จสิ้นแล้ว — รีวิวของคุณช่วยให้ลูกค้าคนอื่นตัดสินใจได้ง่ายขึ้น
+              </p>
               <div className="mt-3">
                 <ReviewForm bookingId={booking.id} />
               </div>

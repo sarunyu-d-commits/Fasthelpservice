@@ -227,6 +227,7 @@ export default function ProviderDashboardScreen() {
                 </Text>
                 <Text style={styles.customer}>
                   ลูกค้า: {personName(job.customer, "ลูกค้า (ไม่ระบุชื่อ)")}
+                  {job.review ? ` · ★ ${job.review.rating}` : ""}
                 </Text>
               </View>
               <Text style={styles.chevron}>›</Text>

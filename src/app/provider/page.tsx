@@ -230,6 +230,11 @@ export default async function ProviderDashboardPage({
                     </h3>
                     <StatusBadge status={job.status} />
                     <PaymentBadge status={job.payment_status} />
+                    {job.review ? (
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">
+                        ★ {job.review.rating}
+                      </span>
+                    ) : null}
                   </div>
                   <p className="mt-1 truncate text-sm text-slate-500">
                     {formatDateTime(job.scheduled_at)} · {job.address}

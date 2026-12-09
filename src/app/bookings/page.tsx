@@ -69,7 +69,11 @@ export default async function BookingsPage() {
           {bookings.map((booking) => (
             <Link
               key={booking.id}
-              href={`/bookings/${booking.id}`}
+              href={
+                booking.status === "completed" && !booking.review
+                  ? `/bookings/${booking.id}#review`
+                  : `/bookings/${booking.id}`
+              }
               className="group block rounded-3xl border border-slate-200/70 bg-white p-4 shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_24px_50px_-24px_rgba(37,99,235,0.45)]"
             >
               <div className="flex items-start gap-3">
@@ -107,6 +111,11 @@ export default async function BookingsPage() {
                       {unread[booking.id] ? (
                         <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">
                           {unread[booking.id]} ข้อความใหม่
+                        </span>
+                      ) : null}
+                      {booking.status === "completed" && !booking.review ? (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">
+                          ⭐ รอรีวิว
                         </span>
                       ) : null}
                     </div>
