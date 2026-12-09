@@ -1,5 +1,11 @@
 -- สร้าง user ทดสอบ 2 คนโดยไม่ต้องส่งอีเมล (เลี่ยง email rate limit)
 -- รันใน Supabase SQL Editor ของโปรเจกต์ oaowgicupetabfdxburr
+--
+-- ⚠️ บัญชี demo สำหรับทดสอบเท่านั้น
+-- ไฟล์นี้ไม่เก็บรหัสผ่านจริงไว้ในโค้ด: เมื่อสร้าง user ใหม่จะสุ่มรหัสผ่าน
+-- และแสดงในแท็บ "Notices"/"Messages" ของ SQL Editor — จดเก็บไว้ทันที
+-- ถ้า user มีอยู่แล้ว สคริปต์จะไม่เปลี่ยนรหัสผ่านเดิม
+-- แนะนำให้ลบ user ทั้งสองออกก่อนเปิดใช้งาน production จริง
 
 create extension if not exists pgcrypto;
 
@@ -8,6 +14,7 @@ do $$
 declare
   v_id uuid;
   v_email text := 'provider.demo@example.com';
+  v_password text := 'Fh!' || translate(encode(gen_random_bytes(12), 'base64'), '/+=', 'xyz');
 begin
   if not exists (select 1 from auth.users where email = v_email) then
     v_id := gen_random_uuid();
@@ -23,7 +30,7 @@ begin
       'authenticated',
       'authenticated',
       v_email,
-      crypt('FastHelp@1234', gen_salt('bf', 10)),
+      crypt(v_password, gen_salt('bf', 10)),
       now(),
       now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
@@ -51,6 +58,10 @@ begin
       'email',
       now(), now(), now()
     );
+
+    raise notice 'สร้างบัญชี provider: %  |  รหัสผ่าน: %', v_email, v_password;
+  else
+    raise notice 'มีบัญชีอยู่แล้ว: % (ไม่ได้เปลี่ยนรหัสผ่าน)', v_email;
   end if;
 end $$;
 
@@ -59,6 +70,7 @@ do $$
 declare
   v_id uuid;
   v_email text := 'customer.demo@example.com';
+  v_password text := 'Fh!' || translate(encode(gen_random_bytes(12), 'base64'), '/+=', 'xyz');
 begin
   if not exists (select 1 from auth.users where email = v_email) then
     v_id := gen_random_uuid();
@@ -74,7 +86,7 @@ begin
       'authenticated',
       'authenticated',
       v_email,
-      crypt('FastHelp@1234', gen_salt('bf', 10)),
+      crypt(v_password, gen_salt('bf', 10)),
       now(),
       now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
@@ -102,6 +114,10 @@ begin
       'email',
       now(), now(), now()
     );
+
+    raise notice 'สร้างบัญชี customer: %  |  รหัสผ่าน: %', v_email, v_password;
+  else
+    raise notice 'มีบัญชีอยู่แล้ว: % (ไม่ได้เปลี่ยนรหัสผ่าน)', v_email;
   end if;
 end $$;
 

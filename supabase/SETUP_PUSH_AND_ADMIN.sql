@@ -32,11 +32,14 @@ grant select, insert, update, delete on public.push_subscriptions to authenticat
 -- ---------------------------------------------------------------------------
 -- 2) Admin account
 -- ---------------------------------------------------------------------------
+-- ไม่เก็บรหัสผ่านจริงไว้ในโค้ด: สุ่มใหม่ทุกครั้งที่รัน แล้วแสดงใน Notices/Messages
+create extension if not exists pgcrypto;
+
 do $$
 declare
   v_admin_id uuid;
   v_email text := 'admin.demo@example.com';
-  v_password text := 'FastHelp@1234';
+  v_password text := 'Fh!' || translate(encode(gen_random_bytes(18), 'base64'), '/+=', 'xyz');
 begin
   select id into v_admin_id from auth.users where email = v_email limit 1;
 
@@ -93,6 +96,8 @@ begin
   update public.profiles
   set role = 'admin', full_name = 'FastHelp Admin'
   where id = v_admin_id;
+
+  raise notice 'บัญชี admin: %  |  รหัสผ่านใหม่: %', v_email, v_password;
 end $$;
 
 select p.id, u.email, p.role

@@ -1,12 +1,19 @@
 -- Create (or repair) the first FastHelp admin account.
 -- Run in Supabase SQL Editor with Ctrl+A -> Run.
 -- auth.uid() is NULL here, so prevent_role_change does not revert the role.
+--
+-- หมายเหตุความปลอดภัย: ไฟล์นี้ไม่เก็บรหัสผ่านจริงไว้ในโค้ด
+-- รหัสผ่านจะถูกสุ่มใหม่ทุกครั้งที่รัน แล้วแสดงในแท็บ "Notices"/"Messages"
+-- ของ SQL Editor (บรรทัด RAISE NOTICE ด้านล่าง) — จดเก็บไว้ทันที
+
+create extension if not exists pgcrypto;
 
 do $$
 declare
   v_admin_id uuid;
   v_email text := 'admin.demo@example.com';
-  v_password text := 'FastHelp@1234';
+  -- สุ่มรหัสผ่านใหม่ (ไม่ hardcode ในไฟล์) แล้วแสดงด้วย RAISE NOTICE
+  v_password text := 'Fh!' || translate(encode(gen_random_bytes(18), 'base64'), '/+=', 'xyz');
 begin
   select id into v_admin_id from auth.users where email = v_email limit 1;
 
@@ -64,6 +71,8 @@ begin
   update public.profiles
   set role = 'admin', full_name = 'FastHelp Admin'
   where id = v_admin_id;
+
+  raise notice 'บัญชี admin: %  |  รหัสผ่านใหม่: %', v_email, v_password;
 end $$;
 
 -- Verify: should return exactly one row with role = admin.
