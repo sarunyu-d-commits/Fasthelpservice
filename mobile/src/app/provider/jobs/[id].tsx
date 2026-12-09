@@ -20,7 +20,7 @@ import {
   fetchMessages,
   updateBookingStatus,
 } from "@/lib/api";
-import { formatDateTime, formatTHB } from "@/lib/format";
+import { formatDateTime, formatTHB, personName } from "@/lib/format";
 import { isValidCoordinate } from "@/lib/location";
 import { useAsyncData } from "@/lib/use-async-data";
 import { useAuth } from "@/providers/auth";
@@ -186,12 +186,12 @@ export default function ProviderJobScreen() {
         <View style={styles.customerRow}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
-              {booking.customer?.full_name.charAt(0) || "ล"}
+              {personName(booking.customer, "ล").charAt(0)}
             </Text>
           </View>
           <View style={styles.infoBody}>
             <Text style={styles.customerName}>
-              {booking.customer?.full_name || "ลูกค้า"}
+              {personName(booking.customer, "ลูกค้า (ไม่ระบุชื่อ)")}
             </Text>
             <Text style={styles.customerPhone}>
               {booking.customer?.phone || "ไม่ระบุเบอร์โทร"}

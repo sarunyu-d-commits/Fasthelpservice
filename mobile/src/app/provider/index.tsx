@@ -19,7 +19,7 @@ import {
   fetchProviderServiceIds,
   fetchUnreadCounts,
 } from "@/lib/api";
-import { formatDateTime, formatTHB } from "@/lib/format";
+import { formatDateTime, formatTHB, personName } from "@/lib/format";
 import { useAsyncData } from "@/lib/use-async-data";
 import { useAuth } from "@/providers/auth";
 import { colors, font, radius, shadow, spacing } from "@/theme";
@@ -226,7 +226,7 @@ export default function ProviderDashboardScreen() {
                   {formatDateTime(job.scheduled_at)} · {job.address}
                 </Text>
                 <Text style={styles.customer}>
-                  ลูกค้า: {job.customer?.full_name || "-"}
+                  ลูกค้า: {personName(job.customer, "ลูกค้า (ไม่ระบุชื่อ)")}
                 </Text>
               </View>
               <Text style={styles.chevron}>›</Text>

@@ -12,7 +12,7 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { fetchCustomerBookings, fetchUnreadCounts } from "@/lib/api";
-import { formatDateTime, formatTHB } from "@/lib/format";
+import { formatDateTime, formatTHB, personName } from "@/lib/format";
 import { useAsyncData } from "@/lib/use-async-data";
 import { useAuth } from "@/providers/auth";
 import { colors, font, radius, shadow, spacing } from "@/theme";
@@ -109,8 +109,8 @@ export default function BookingsScreen() {
                 </Text>
                 <View style={styles.footerRow}>
                   <Text style={styles.provider} numberOfLines={1}>
-                    {booking.provider?.full_name
-                      ? `ช่าง: ${booking.provider.full_name}`
+                    {booking.provider_id
+                      ? `ช่าง: ${personName(booking.provider, "ผู้ให้บริการ (ไม่ระบุชื่อ)")}`
                       : "รอช่างรับงาน"}
                   </Text>
                   <View style={styles.priceWrap}>

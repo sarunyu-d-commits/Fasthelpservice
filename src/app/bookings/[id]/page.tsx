@@ -25,7 +25,7 @@ import {
   getProviderProfile,
   getSessionUser,
 } from "@/lib/data";
-import { formatDateTime, formatTHB } from "@/lib/format";
+import { formatDateTime, formatTHB, personName } from "@/lib/format";
 import { isValidCoordinate } from "@/lib/location";
 import type { BookingStatus } from "@/lib/types";
 
@@ -333,7 +333,7 @@ export default async function BookingDetailPage({
                 </span>
                 <div className="min-w-0">
                   <p className="font-medium text-slate-900 underline decoration-slate-200 underline-offset-2">
-                    {booking.provider.full_name}
+                    {personName(booking.provider, "ผู้ให้บริการ (ไม่ระบุชื่อ)")}
                   </p>
                   <p className="flex items-center gap-1 text-xs text-slate-500">
                     <StarIcon className="size-3.5 text-amber-400" />

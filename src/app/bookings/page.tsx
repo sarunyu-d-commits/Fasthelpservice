@@ -9,7 +9,7 @@ import {
   getSessionUser,
   getUnreadCountsForUser,
 } from "@/lib/data";
-import { formatDateTime, formatTHB } from "@/lib/format";
+import { formatDateTime, formatTHB, personName } from "@/lib/format";
 
 export const metadata: Metadata = { title: "การจองของฉัน" };
 
@@ -95,8 +95,11 @@ export default async function BookingsPage() {
                   <div className="mt-3 flex items-center justify-between border-t border-dashed border-slate-100 pt-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs text-slate-400">
-                        {booking.provider?.full_name
-                          ? `ช่าง: ${booking.provider.full_name}`
+                        {booking.provider_id
+                          ? `ช่าง: ${personName(
+                              booking.provider,
+                              "ผู้ให้บริการ (ไม่ระบุชื่อ)",
+                            )}`
                           : "รอช่างรับงาน"}
                         {" · "}
                         {booking.quantity} {booking.service?.unit ?? "รายการ"}

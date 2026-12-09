@@ -23,7 +23,7 @@ import {
   getSessionUser,
   getUnreadCountsForUser,
 } from "@/lib/data";
-import { formatDateTime, formatTHB } from "@/lib/format";
+import { formatDateTime, formatTHB, personName } from "@/lib/format";
 
 export const metadata: Metadata = { title: "แดชบอร์ดช่าง" };
 
@@ -236,7 +236,8 @@ export default async function ProviderDashboardPage({
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <p className="text-xs text-slate-400">
-                      ลูกค้า: {job.customer?.full_name || "-"}
+                      ลูกค้า:{" "}
+                      {personName(job.customer, "ลูกค้า (ไม่ระบุชื่อ)")}
                     </p>
                     {unread[job.id] ? (
                       <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">

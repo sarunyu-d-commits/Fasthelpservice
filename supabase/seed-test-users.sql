@@ -61,6 +61,39 @@ begin
 
     raise notice 'สร้างบัญชี provider: %  |  รหัสผ่าน: %', v_email, v_password;
   else
+    -- บัญชีมีอยู่แล้ว: เติมชื่อ/เบอร์ที่ว่างให้ (ไม่แตะรหัสผ่านเดิม)
+    insert into public.profiles (id, full_name, phone, role)
+    select
+      u.id,
+      coalesce(
+        nullif(trim(u.raw_user_meta_data ->> 'full_name'), ''),
+        nullif(split_part(u.email, '@', 1), ''),
+        'ผู้ใช้ ' || left(u.id::text, 8)
+      ),
+      nullif(trim(u.raw_user_meta_data ->> 'phone'), ''),
+      case when u.raw_user_meta_data ->> 'role' = 'provider' then 'provider' else 'customer' end
+    from auth.users u
+    where u.email = v_email
+    on conflict (id) do nothing;
+
+    update public.profiles p
+    set full_name = coalesce(
+      nullif(trim(p.full_name), ''),
+      nullif(trim(u.raw_user_meta_data ->> 'full_name'), ''),
+      nullif(split_part(u.email, '@', 1), '')
+    )
+    from auth.users u
+    where p.id = u.id
+      and u.email = v_email
+      and trim(coalesce(p.full_name, '')) = '';
+
+    insert into public.provider_profiles (id)
+    select u.id
+    from auth.users u
+    where u.email = v_email
+      and u.raw_user_meta_data ->> 'role' = 'provider'
+    on conflict (id) do nothing;
+
     raise notice 'มีบัญชีอยู่แล้ว: % (ไม่ได้เปลี่ยนรหัสผ่าน)', v_email;
   end if;
 end $$;
@@ -117,6 +150,39 @@ begin
 
     raise notice 'สร้างบัญชี customer: %  |  รหัสผ่าน: %', v_email, v_password;
   else
+    -- บัญชีมีอยู่แล้ว: เติมชื่อ/เบอร์ที่ว่างให้ (ไม่แตะรหัสผ่านเดิม)
+    insert into public.profiles (id, full_name, phone, role)
+    select
+      u.id,
+      coalesce(
+        nullif(trim(u.raw_user_meta_data ->> 'full_name'), ''),
+        nullif(split_part(u.email, '@', 1), ''),
+        'ผู้ใช้ ' || left(u.id::text, 8)
+      ),
+      nullif(trim(u.raw_user_meta_data ->> 'phone'), ''),
+      case when u.raw_user_meta_data ->> 'role' = 'provider' then 'provider' else 'customer' end
+    from auth.users u
+    where u.email = v_email
+    on conflict (id) do nothing;
+
+    update public.profiles p
+    set full_name = coalesce(
+      nullif(trim(p.full_name), ''),
+      nullif(trim(u.raw_user_meta_data ->> 'full_name'), ''),
+      nullif(split_part(u.email, '@', 1), '')
+    )
+    from auth.users u
+    where p.id = u.id
+      and u.email = v_email
+      and trim(coalesce(p.full_name, '')) = '';
+
+    insert into public.provider_profiles (id)
+    select u.id
+    from auth.users u
+    where u.email = v_email
+      and u.raw_user_meta_data ->> 'role' = 'provider'
+    on conflict (id) do nothing;
+
     raise notice 'มีบัญชีอยู่แล้ว: % (ไม่ได้เปลี่ยนรหัสผ่าน)', v_email;
   end if;
 end $$;

@@ -31,7 +31,7 @@ import {
   fetchProviderProfile,
   updateBookingStatus,
 } from "@/lib/api";
-import { formatDateTime, formatTHB } from "@/lib/format";
+import { formatDateTime, formatTHB, personName } from "@/lib/format";
 import { isValidCoordinate } from "@/lib/location";
 import type { BookingStatus } from "@/lib/types";
 import { useAsyncData } from "@/lib/use-async-data";
@@ -344,12 +344,12 @@ export default function BookingDetailScreen() {
             <View style={styles.providerRow}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>
-                  {booking.provider.full_name.charAt(0) || "ช"}
+                  {personName(booking.provider, "ช").charAt(0)}
                 </Text>
               </View>
               <View style={styles.providerBody}>
                 <Text style={styles.providerName}>
-                  {booking.provider.full_name}
+                  {personName(booking.provider, "ผู้ให้บริการ (ไม่ระบุชื่อ)")}
                 </Text>
                 <Text style={styles.providerRating}>
                   ⭐{" "}

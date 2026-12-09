@@ -34,3 +34,14 @@ export function formatDateTime(value: string | Date) {
 export function formatTime(value: string | Date) {
   return timeFormatter.format(new Date(value));
 }
+
+/**
+ * ชื่อที่ใช้แสดงในรายการจอง — ถ้าโปรไฟล์ยังไม่ได้ตั้งชื่อให้ใช้เบอร์โทรแทน
+ * เพื่อไม่ให้ฝั่งตรงข้ามเห็นเป็นช่องว่างหรือ "-"
+ */
+export function personName(
+  person: { full_name?: string | null; phone?: string | null } | null | undefined,
+  fallback = "ไม่ระบุชื่อ",
+) {
+  return person?.full_name?.trim() || person?.phone?.trim() || fallback;
+}

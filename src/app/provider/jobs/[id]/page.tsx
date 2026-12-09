@@ -21,7 +21,7 @@ import {
   getProfile,
   getSessionUser,
 } from "@/lib/data";
-import { formatDateTime, formatTHB } from "@/lib/format";
+import { formatDateTime, formatTHB, personName } from "@/lib/format";
 import { isValidCoordinate } from "@/lib/location";
 
 export const metadata: Metadata = { title: "รายละเอียดงาน" };
@@ -200,7 +200,7 @@ export default async function ProviderJobPage({
               </span>
               <div>
                 <p className="font-medium text-slate-900">
-                  {booking.customer?.full_name || "ลูกค้า"}
+                  {personName(booking.customer, "ลูกค้า (ไม่ระบุชื่อ)")}
                 </p>
                 <p className="text-xs text-slate-500">
                   {booking.customer?.phone || "ไม่ระบุเบอร์โทร"}

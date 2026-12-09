@@ -66,13 +66,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
 
-  const loadProfile = useCallback(async (userId: string) => {
+  const loadProfile = useCallback(async (user: User) => {
     const { data } = await supabase
       .from("profiles")
       .select("*")
-      .eq("id", userId)
+      .eq("id", user.id)
       .maybeSingle();
-    setProfile((data as Profile | null) ?? null);
+    const row = (data as Profile | null) ?? null;
+    if (!row) {
+      setProfile(null);
+      return;
+    }
+    if (row.full_name?.trim()) {
+      setProfile(row);
+      return;
+    }
+
+    // โปรไฟล์รุ่นเก่าอาจมีชื่อว่าง ทำให้อีกฝ่ายเห็นเป็น "-" ในรายการจอง
+    // → เติมจาก metadata/อีเมลแล้วบันทึกกลับ
+    const meta = user.user_metadata ?? {};
+    const metaName =
+      typeof meta.full_name === "string" ? meta.full_name.trim() : "";
+    const fullName = metaName || (user.email ?? "").split("@")[0] || "ผู้ใช้";
+    setProfile({ ...row, full_name: fullName });
+    void supabase
+      .from("profiles")
+      .update({ full_name: fullName })
+      .eq("id", user.id);
   }, []);
 
   useEffect(() => {
@@ -86,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         setSession(data.session);
         setLoading(false);
-        if (data.session?.user) void loadProfile(data.session.user.id);
+        if (data.session?.user) void loadProfile(data.session.user);
       })
       .catch(() => {
         if (active) setLoading(false);
@@ -96,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (_event, nextSession) => {
         setSession(nextSession);
         if (nextSession?.user) {
-          void loadProfile(nextSession.user.id);
+          void loadProfile(nextSession.user);
         } else {
           setProfile(null);
         }
@@ -173,7 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (user) await loadProfile(user.id);
+    if (user) await loadProfile(user);
   }, [loadProfile]);
 
   const requestPasswordReset = useCallback(async (email: string) => {

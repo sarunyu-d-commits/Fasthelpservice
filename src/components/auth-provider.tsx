@@ -21,16 +21,42 @@ function profileFromSession(session: Session | null): Profile {
   const meta = user.user_metadata ?? {};
   const role: Role =
     meta.role === "provider" || meta.role === "admin" ? meta.role : "customer";
+  const metaName = typeof meta.full_name === "string" ? meta.full_name.trim() : "";
 
   // ใช้ข้อมูลใน cookie ก่อน ไม่ต้องรอ query profile → header ไม่กระพริบ
   return {
     id: user.id,
-    full_name: typeof meta.full_name === "string" ? meta.full_name : "",
+    full_name: metaName || (user.email ?? "").split("@")[0] || "ผู้ใช้",
     phone: typeof meta.phone === "string" ? meta.phone : null,
     role,
     avatar_url: null,
     created_at: user.created_at ?? "",
   };
+}
+
+type BrowserSupabase = ReturnType<typeof createClient>;
+
+// โปรไฟล์รุ่นเก่าอาจมีชื่อว่าง ทำให้อีกฝ่ายเห็นเป็น "-" ในรายการจอง
+// → เติมจาก metadata/อีเมลแล้วบันทึกกลับ (RLS อนุญาตให้เจ้าของแก้โปรไฟล์ตัวเอง)
+async function loadProfile(
+  supabase: BrowserSupabase,
+  session: Session,
+): Promise<Profile | null> {
+  const user = session.user;
+  const { data } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!data) return null;
+
+  const profile = data as Profile;
+  if (profile.full_name?.trim()) return profile;
+
+  const fullName = profileFromSession(session).full_name;
+  void supabase.from("profiles").update({ full_name: fullName }).eq("id", user.id);
+  return { ...profile, full_name: fullName };
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -91,18 +117,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       resetIdle();
 
       // เติมข้อมูลจริงจาก profiles ในพื้นหลัง
-      void supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (!active || requestId.current !== id || !data) return;
-          setAuth({
-            user: { id: user.id, email: user.email },
-            profile: data as Profile,
-          });
+      void loadProfile(supabase, session!).then((profile) => {
+        if (!active || requestId.current !== id || !profile) return;
+        setAuth({
+          user: { id: user.id, email: user.email },
+          profile,
         });
+      });
     }
 
     void supabase.auth.getSession().then(({ data }) => {
@@ -153,18 +174,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // เติม profile จริงในพื้นหลัง
       const id = ++requestId.current;
-      void supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle()
-        .then(({ data: profile }) => {
-          if (!active || requestId.current !== id || !profile) return;
-          setAuth({
-            user: { id: user.id, email: user.email },
-            profile: profile as Profile,
-          });
+      void loadProfile(supabase, data.session!).then((profile) => {
+        if (!active || requestId.current !== id || !profile) return;
+        setAuth({
+          user: { id: user.id, email: user.email },
+          profile,
         });
+      });
     });
     return () => {
       active = false;
@@ -181,14 +197,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!active || !data.session?.user) return;
         const user = data.session.user;
         const id = ++requestId.current;
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", user.id)
-          .maybeSingle();
+        const profile = await loadProfile(supabase, data.session);
         if (!active || requestId.current !== id || !profile) return;
         authIdRef.current = user.id;
-        setAuth({ user: { id: user.id, email: user.email }, profile: profile as Profile });
+        setAuth({ user: { id: user.id, email: user.email }, profile });
       });
     }
     window.addEventListener("fasthelp:profile-updated", onProfileUpdated);
