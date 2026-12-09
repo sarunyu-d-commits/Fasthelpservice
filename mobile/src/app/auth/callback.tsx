@@ -27,6 +27,7 @@ export default function AuthCallbackScreen() {
       const params = new URLSearchParams(hash || query);
 
       const code = params.get("code");
+      const tokenHash = params.get("token_hash");
       const accessToken = params.get("access_token");
       const refreshToken = params.get("refresh_token");
       const type = params.get("type");
@@ -37,6 +38,13 @@ export default function AuthCallbackScreen() {
           const { error: exchangeError } =
             await supabase.auth.exchangeCodeForSession(code);
           if (exchangeError) throw exchangeError;
+        } else if (tokenHash) {
+          // ลิงก์แบบ token_hash ใช้ได้แม้เปิดจากอุปกรณ์อื่น (ไม่ต้องมี code verifier)
+          const { error: verifyError } = await supabase.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: type ?? (next === "/reset-password" ? "recovery" : "email"),
+          });
+          if (verifyError) throw verifyError;
         } else if (accessToken && refreshToken) {
           const { error: sessionError } = await supabase.auth.setSession({
             access_token: accessToken,

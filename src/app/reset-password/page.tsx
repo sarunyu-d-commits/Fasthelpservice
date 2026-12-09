@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "ตั้งรหัสผ่าน
 
 export default async function ResetPasswordPage() {
   const auth = await getSessionUser();
-  if (!auth) redirect("/forgot-password");
+  if (!auth) redirect("/forgot-password?error_code=recovery_required");
 
   return (
     <div className="mx-auto flex max-w-md flex-col px-4 py-12">

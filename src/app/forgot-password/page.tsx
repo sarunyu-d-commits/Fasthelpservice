@@ -6,9 +6,15 @@ import { getAuthContext } from "@/lib/data";
 
 export const metadata: Metadata = { title: "ลืมรหัสผ่าน" };
 
-export default async function ForgotPasswordPage() {
+export default async function ForgotPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error_code?: string }>;
+}) {
   const auth = await getAuthContext();
-  if (auth) redirect("/account");
+  const { error_code: errorCode } = await searchParams;
+  // ถ้ามี error จากลิงก์ที่ใช้ไม่ได้ ให้แสดงคำอธิบายก่อน แม้ผู้ใช้จะล็อกอินอยู่
+  if (auth && !errorCode) redirect("/account");
 
   return (
     <div className="mx-auto flex max-w-md flex-col px-4 py-12">

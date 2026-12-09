@@ -46,6 +46,9 @@ NEXT_PUBLIC_PROMPTPAY_NAME=FastHelp
 3. ไปที่ **Project Settings → API** คัดลอก `Project URL` และ `anon public key` ใส่ `.env.local`
 4. (แนะนำสำหรับทดสอบ) **Authentication → Providers → Email** ปิด "Confirm email"
    เพื่อให้สมัครแล้วเข้าใช้งานได้ทันที
+5. ถ้าเปิดใช้ลิงก์ยืนยันอีเมล/รีเซ็ตรหัสผ่าน ให้ตั้งเทมเพลตอีเมลตาม
+   [`supabase/EMAIL_TEMPLATES.md`](supabase/EMAIL_TEMPLATES.md) เพื่อให้ลิงก์
+   ใช้งานได้แม้เปิดจากอุปกรณ์อื่น (ไม่ใช่เบราว์เซอร์เดิมที่ขอลิงก์)
 
 ### บทบาทผู้ใช้
 
