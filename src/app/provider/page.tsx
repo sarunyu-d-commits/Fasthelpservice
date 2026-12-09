@@ -27,6 +27,15 @@ import { formatDateTime, formatTHB, personName } from "@/lib/format";
 
 export const metadata: Metadata = { title: "แดชบอร์ดช่าง" };
 
+// ใช้เทียบเดือนตามเวลาไทย เพื่อให้ "รายรับเดือนนี้" ตรงกับที่ผู้ใช้เห็น
+function monthKey(value: string | Date) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+  }).format(new Date(value));
+}
+
 const ERROR_MESSAGES: Record<string, string> = {
   supabase: "ยังไม่ได้ตั้งค่า Supabase",
   "job-unavailable": "งานนี้ถูกช่างท่านอื่นรับไปแล้ว",
@@ -65,6 +74,28 @@ export default async function ProviderDashboardPage({
     (job) => job.status === "accepted" || job.status === "in_progress",
   );
   const completedJobs = myJobs.filter((job) => job.status === "completed");
+
+  const paidCompletedJobs = completedJobs.filter(
+    (job) => job.payment_status === "paid",
+  );
+  const totalEarnings = paidCompletedJobs.reduce(
+    (sum, job) => sum + job.price,
+    0,
+  );
+  const currentMonth = monthKey(new Date());
+  const monthEarnings = paidCompletedJobs
+    .filter((job) => monthKey(job.scheduled_at) === currentMonth)
+    .reduce((sum, job) => sum + job.price, 0);
+  const awaitingPayment = completedJobs
+    .filter((job) => job.payment_status !== "paid")
+    .reduce((sum, job) => sum + job.price, 0);
+
+  const ratingCount = provider?.rating_count ?? 0;
+  const ratingAverage = provider?.rating_avg ?? 0;
+  const ratingBreakdown = [5, 4, 3, 2, 1].map((star) => ({
+    star,
+    count: reviews.filter((review) => review.rating === star).length,
+  }));
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -142,6 +173,39 @@ export default async function ProviderDashboardPage({
           </Alert>
         </div>
       ) : null}
+
+      <section className="mt-6 rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-white to-white p-5 shadow-card">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-ink">รายรับของฉัน</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              นับเฉพาะงานที่เสร็จสิ้นและลูกค้าชำระเงินแล้ว
+            </p>
+          </div>
+          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+            รายรับรวม
+          </span>
+        </div>
+
+        <p className="mt-3 font-display text-3xl font-bold text-emerald-700">
+          {formatTHB(totalEarnings)}
+        </p>
+
+        <dl className="mt-4 grid grid-cols-2 gap-2">
+          <div className="rounded-2xl bg-white/80 p-3 ring-1 ring-emerald-100">
+            <dt className="text-xs text-slate-500">เดือนนี้</dt>
+            <dd className="mt-0.5 font-semibold text-slate-800">
+              {formatTHB(monthEarnings)}
+            </dd>
+          </div>
+          <div className="rounded-2xl bg-white/80 p-3 ring-1 ring-amber-100">
+            <dt className="text-xs text-slate-500">รอลูกค้าชำระเงิน</dt>
+            <dd className="mt-0.5 font-semibold text-amber-700">
+              {formatTHB(awaitingPayment)}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       <section className="mt-6">
         <div className="flex items-center justify-between">
@@ -259,12 +323,62 @@ export default async function ProviderDashboardPage({
       </section>
 
       <section className="mt-8">
-        <h2 className="text-lg font-bold text-ink">รีวิวจากลูกค้า</h2>
+        <h2 className="text-lg font-bold text-ink">คะแนนและรีวิวของฉัน</h2>
         <p className="mt-1 text-xs text-slate-500">
-          ความคิดเห็นจากงานที่คุณให้บริการเสร็จแล้ว
+          คะแนนจากลูกค้าที่คุณให้บริการเสร็จแล้ว
         </p>
+
+        <div className="mt-3 rounded-3xl border border-amber-200/70 bg-white p-5 shadow-card">
+          <div className="flex items-center gap-5">
+            <div className="text-center">
+              <p className="font-display text-3xl font-bold text-ink">
+                {ratingCount > 0 ? ratingAverage.toFixed(1) : "—"}
+              </p>
+              <div className="mt-1 flex justify-center gap-0.5">
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <StarIcon
+                    key={value}
+                    className={`size-4 ${
+                      value <= Math.round(ratingAverage)
+                        ? "text-amber-400"
+                        : "text-slate-200"
+                    }`}
+                  />
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                {ratingCount} รีวิว
+              </p>
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-1.5">
+              {ratingBreakdown.map(({ star, count }) => {
+                const percent = ratingCount
+                  ? Math.round((count / ratingCount) * 100)
+                  : 0;
+                return (
+                  <div key={star} className="flex items-center gap-2">
+                    <span className="w-6 text-right text-xs font-medium text-slate-500">
+                      {star}★
+                    </span>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-amber-400"
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
+                    <span className="w-8 text-right text-xs text-slate-400">
+                      {count}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
         <div className="mt-3">
-          <ReviewList reviews={reviews} />
+          <ReviewList reviews={reviews} showSummary={false} />
         </div>
       </section>
     </div>

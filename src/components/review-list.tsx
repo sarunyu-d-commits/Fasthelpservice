@@ -33,9 +33,11 @@ function maskCustomer(name: string | null): string {
 export function ReviewList({
   reviews,
   showProvider = false,
+  showSummary = true,
 }: {
   reviews: ReviewWithNames[];
   showProvider?: boolean;
+  showSummary?: boolean;
 }) {
   if (reviews.length === 0) {
     return (
@@ -51,15 +53,17 @@ export function ReviewList({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3">
-        <StarIcon className="size-5 text-amber-400" />
-        <span className="font-display text-lg font-bold text-ink">
-          {average.toFixed(1)}
-        </span>
-        <span className="text-xs text-slate-500">
-          เฉลี่ยจาก {reviews.length} รีวิว
-        </span>
-      </div>
+      {showSummary ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3">
+          <StarIcon className="size-5 text-amber-400" />
+          <span className="font-display text-lg font-bold text-ink">
+            {average.toFixed(1)}
+          </span>
+          <span className="text-xs text-slate-500">
+            เฉลี่ยจาก {reviews.length} รีวิว
+          </span>
+        </div>
+      ) : null}
 
       <div className="space-y-3">
         {reviews.map((review) => (

@@ -16,13 +16,19 @@ import {
   fetchOpenJobs,
   fetchProviderJobs,
   fetchProviderProfile,
+  fetchProviderReviews,
   fetchProviderServiceIds,
   fetchUnreadCounts,
 } from "@/lib/api";
-import { formatDateTime, formatTHB, personName } from "@/lib/format";
+import { formatDate, formatDateTime, formatTHB, personName } from "@/lib/format";
 import { useAsyncData } from "@/lib/use-async-data";
 import { useAuth } from "@/providers/auth";
 import { colors, font, radius, shadow, spacing } from "@/theme";
+
+function monthKey(value: string | Date) {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
 
 export default function ProviderDashboardScreen() {
   const router = useRouter();
@@ -32,17 +38,18 @@ export default function ProviderDashboardScreen() {
 
   const { data, loading, error, reload } = useAsyncData(async () => {
     if (!user) return null;
-    const [openJobs, myJobs, provider, serviceIds] = await Promise.all([
+    const [openJobs, myJobs, provider, serviceIds, reviews] = await Promise.all([
       fetchOpenJobs(user.id),
       fetchProviderJobs(user.id),
       fetchProviderProfile(user.id),
       fetchProviderServiceIds(user.id),
+      fetchProviderReviews(user.id),
     ]);
     const unread = await fetchUnreadCounts(
       myJobs.map((job) => job.id),
       user.id,
     );
-    return { openJobs, myJobs, provider, serviceIds, unread };
+    return { openJobs, myJobs, provider, serviceIds, unread, reviews };
   });
 
   if (authLoading) return <LoadingView />;
@@ -54,11 +61,31 @@ export default function ProviderDashboardScreen() {
   if (profile?.role !== "provider") return <Redirect href="/bookings" />;
   if (loading || !data) return <LoadingView />;
 
-  const { openJobs, myJobs, provider, serviceIds, unread } = data;
+  const { openJobs, myJobs, provider, serviceIds, unread, reviews } = data;
   const activeJobs = myJobs.filter(
     (job) => job.status === "accepted" || job.status === "in_progress",
   );
   const completedJobs = myJobs.filter((job) => job.status === "completed");
+  const paidCompletedJobs = completedJobs.filter(
+    (job) => job.payment_status === "paid",
+  );
+  const totalEarnings = paidCompletedJobs.reduce(
+    (sum, job) => sum + job.price,
+    0,
+  );
+  const currentMonth = monthKey(new Date());
+  const monthEarnings = paidCompletedJobs
+    .filter((job) => monthKey(job.scheduled_at) === currentMonth)
+    .reduce((sum, job) => sum + job.price, 0);
+  const awaitingPayment = completedJobs
+    .filter((job) => job.payment_status !== "paid")
+    .reduce((sum, job) => sum + job.price, 0);
+  const ratingCount = provider?.rating_count ?? 0;
+  const ratingAverage = provider?.rating_avg ?? 0;
+  const ratingBreakdown = [5, 4, 3, 2, 1].map((star) => ({
+    star,
+    count: reviews.filter((review) => review.rating === star).length,
+  }));
 
   async function handleAccept(jobId: string) {
     if (!user) return;
@@ -123,6 +150,31 @@ export default function ProviderDashboardScreen() {
           <View style={styles.stat}>
             <Text style={styles.statLabel}>เสร็จแล้ว</Text>
             <Text style={styles.statValue}>{completedJobs.length}</Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.earningsCard}>
+        <View style={styles.earningsHeader}>
+          <View style={styles.earningsHeading}>
+            <Text style={styles.earningsTitle}>รายรับของฉัน</Text>
+            <Text style={styles.earningsNote}>
+              นับเฉพาะงานที่เสร็จสิ้นและลูกค้าชำระเงินแล้ว
+            </Text>
+          </View>
+          <Text style={styles.earningsBadge}>รายรับรวม</Text>
+        </View>
+        <Text style={styles.earningsTotal}>{formatTHB(totalEarnings)}</Text>
+        <View style={styles.earningsRow}>
+          <View style={styles.earningsItem}>
+            <Text style={styles.earningsLabel}>เดือนนี้</Text>
+            <Text style={styles.earningsValue}>{formatTHB(monthEarnings)}</Text>
+          </View>
+          <View style={styles.earningsItem}>
+            <Text style={styles.earningsLabel}>รอลูกค้าชำระเงิน</Text>
+            <Text style={styles.earningsPending}>
+              {formatTHB(awaitingPayment)}
+            </Text>
           </View>
         </View>
       </View>
@@ -233,6 +285,97 @@ export default function ProviderDashboardScreen() {
               <Text style={styles.chevron}>›</Text>
             </Pressable>
           ))}
+        </View>
+      )}
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>คะแนนและรีวิวของฉัน</Text>
+      </View>
+
+      <View style={styles.ratingCard}>
+        <View style={styles.ratingSummary}>
+          <Text style={styles.ratingAverage}>
+            {ratingCount > 0 ? ratingAverage.toFixed(1) : "—"}
+          </Text>
+          <Text style={styles.ratingStars}>
+            {[1, 2, 3, 4, 5].map((value) => (
+              <Text
+                key={value}
+                style={
+                  value <= Math.round(ratingAverage)
+                    ? styles.starOn
+                    : styles.starOff
+                }
+              >
+                ★
+              </Text>
+            ))}
+          </Text>
+          <Text style={styles.ratingCount}>{ratingCount} รีวิว</Text>
+        </View>
+        <View style={styles.ratingBars}>
+          {ratingBreakdown.map(({ star, count }) => {
+            const percent = ratingCount
+              ? Math.round((count / ratingCount) * 100)
+              : 0;
+            return (
+              <View key={star} style={styles.ratingBarRow}>
+                <Text style={styles.ratingBarLabel}>{star}★</Text>
+                <View style={styles.ratingBarTrack}>
+                  <View
+                    style={[styles.ratingBarFill, { width: `${percent}%` }]}
+                  />
+                </View>
+                <Text style={styles.ratingBarCount}>{count}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+
+      {reviews.length === 0 ? (
+        <EmptyState
+          title="ยังไม่มีรีวิว"
+          description="รีวิวจากลูกค้าจะแสดงที่นี่หลังงานเสร็จสิ้น"
+        />
+      ) : (
+        <View style={styles.list}>
+          {reviews.map((review) => {
+            const customerName = review.customer_name?.trim() ?? "";
+            return (
+              <View key={review.id} style={styles.reviewCard}>
+                <View style={styles.reviewHeader}>
+                  <Text style={styles.reviewStars}>
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <Text
+                        key={value}
+                        style={
+                          value <= review.rating
+                            ? styles.starOn
+                            : styles.starOff
+                        }
+                      >
+                        ★
+                      </Text>
+                    ))}
+                  </Text>
+                  <Text style={styles.reviewDate}>
+                    {formatDate(review.created_at)}
+                  </Text>
+                </View>
+                <Text style={styles.reviewAuthor}>
+                  รีวิวโดย {customerName ? `${customerName.charAt(0)}***` : "ลูกค้า"}
+                </Text>
+                {review.comment ? (
+                  <Text style={styles.reviewText}>{review.comment}</Text>
+                ) : (
+                  <Text style={styles.reviewMuted}>
+                    ไม่มีความคิดเห็นเพิ่มเติม
+                  </Text>
+                )}
+              </View>
+            );
+          })}
         </View>
       )}
     </Screen>
@@ -435,5 +578,185 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: font.bold,
     color: colors.blue600,
+  },
+  earningsCard: {
+    marginTop: spacing.lg,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    borderColor: colors.emerald200,
+    backgroundColor: colors.emerald50,
+    padding: spacing.lg,
+    ...shadow.card,
+  },
+  earningsHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  earningsHeading: {
+    flex: 1,
+    gap: 2,
+  },
+  earningsTitle: {
+    fontSize: 19,
+    fontWeight: font.extrabold,
+    letterSpacing: -0.2,
+    color: colors.ink,
+  },
+  earningsNote: {
+    fontSize: 11,
+    color: colors.slate500,
+  },
+  earningsBadge: {
+    borderRadius: radius.full,
+    backgroundColor: colors.emerald100,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    fontSize: 11,
+    fontWeight: font.semibold,
+    color: colors.emerald700,
+    overflow: "hidden",
+  },
+  earningsTotal: {
+    marginTop: spacing.md,
+    fontSize: 30,
+    fontWeight: font.extrabold,
+    color: colors.emerald700,
+  },
+  earningsRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  earningsItem: {
+    flex: 1,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.emerald100,
+    backgroundColor: colors.white,
+    padding: spacing.md,
+    gap: 2,
+  },
+  earningsLabel: {
+    fontSize: 11,
+    color: colors.slate500,
+  },
+  earningsValue: {
+    fontSize: 15,
+    fontWeight: font.extrabold,
+    color: colors.ink,
+  },
+  earningsPending: {
+    fontSize: 15,
+    fontWeight: font.extrabold,
+    color: colors.amber700,
+  },
+  ratingCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    borderColor: colors.amber100,
+    backgroundColor: colors.white,
+    padding: spacing.lg,
+    ...shadow.card,
+  },
+  ratingSummary: {
+    alignItems: "center",
+    gap: 2,
+  },
+  ratingAverage: {
+    fontSize: 30,
+    fontWeight: font.extrabold,
+    color: colors.ink,
+  },
+  ratingStars: {
+    flexDirection: "row",
+    gap: 1,
+  },
+  ratingCount: {
+    fontSize: 11,
+    color: colors.slate500,
+  },
+  ratingBars: {
+    flex: 1,
+    gap: 4,
+  },
+  ratingBarRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  ratingBarLabel: {
+    width: 24,
+    textAlign: "right",
+    fontSize: 11,
+    color: colors.slate500,
+  },
+  ratingBarTrack: {
+    flex: 1,
+    height: 6,
+    borderRadius: radius.full,
+    backgroundColor: colors.slate100,
+    overflow: "hidden",
+  },
+  ratingBarFill: {
+    height: "100%",
+    borderRadius: radius.full,
+    backgroundColor: colors.amber300,
+  },
+  ratingBarCount: {
+    width: 26,
+    textAlign: "right",
+    fontSize: 11,
+    color: colors.slate400,
+  },
+  reviewCard: {
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.slate200,
+    backgroundColor: colors.white,
+    padding: spacing.lg,
+    gap: 4,
+    ...shadow.card,
+  },
+  reviewHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  reviewStars: {
+    flexDirection: "row",
+    gap: 1,
+  },
+  reviewDate: {
+    fontSize: 11,
+    color: colors.slate400,
+  },
+  reviewAuthor: {
+    fontSize: 11,
+    color: colors.slate500,
+  },
+  reviewText: {
+    marginTop: 2,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.slate600,
+  },
+  reviewMuted: {
+    marginTop: 2,
+    fontSize: 13,
+    color: colors.slate400,
+  },
+  starOn: {
+    fontSize: 16,
+    color: "#fbbf24",
+  },
+  starOff: {
+    fontSize: 16,
+    color: colors.slate200,
   },
 });

@@ -96,6 +96,42 @@ export async function fetchProviderJobs(
   return (data as Record<string, unknown>[]).map(normalizeBooking);
 }
 
+export type ReviewWithCustomer = Review & {
+  customer_name: string | null;
+};
+
+export async function fetchProviderReviews(
+  providerId: string,
+): Promise<ReviewWithCustomer[]> {
+  const { data, error } = await supabase
+    .from("reviews")
+    .select("*")
+    .eq("provider_id", providerId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error || !data) return [];
+
+  const reviews = data as Review[];
+  const customerIds = Array.from(
+    new Set(reviews.map((review) => review.customer_id)),
+  );
+  const names = new Map<string, string>();
+  if (customerIds.length > 0) {
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", customerIds);
+    for (const profile of profiles ?? []) {
+      names.set(profile.id as string, (profile.full_name as string) ?? "");
+    }
+  }
+
+  return reviews.map((review) => ({
+    ...review,
+    customer_name: names.get(review.customer_id) ?? null,
+  }));
+}
+
 export async function fetchOpenJobs(providerId: string): Promise<OpenJob[]> {
   const { data: provider } = await supabase
     .from("provider_profiles")
