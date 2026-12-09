@@ -1,23 +1,27 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = {
-  title: "ไม่พบบริการ",
-  robots: { index: false, follow: false },
-};
-
-export default function ServiceMissingRoute() {
+/**
+ * กล่องข้อความกลางหน้าสำหรับกรณี "ไม่พบข้อมูล" ที่ต้องการข้อความเฉพาะทาง
+ * (ไม่พบบริการ / ไม่พบช่าง) ใช้ร่วมกับหน้าใน route group (errors)
+ */
+export function NotFoundPanel({
+  emoji,
+  title,
+  description,
+}: {
+  emoji: string;
+  title: string;
+  description: string;
+}) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center px-4 py-24 text-center">
       <div className="grid size-24 place-items-center rounded-[2rem] bg-slate-50 text-4xl ring-1 ring-slate-100">
-        🔍
+        {emoji}
       </div>
       <h1 className="mt-6 font-display text-2xl font-extrabold tracking-tight text-ink">
-        ไม่พบบริการนี้
+        {title}
       </h1>
-      <p className="mt-1.5 text-sm text-slate-500">
-        บริการนี้อาจถูกลบ เปลี่ยนชื่อ หรือไม่มีอยู่ในระบบแล้ว
-      </p>
+      <p className="mt-1.5 text-sm text-slate-500">{description}</p>
       <div className="mt-7 flex flex-col gap-2 sm:flex-row">
         <Link
           href="/services"
