@@ -88,6 +88,7 @@ entity "bookings" as bookings {
   longitude : double precision
   location_label : text
   price : integer
+  quantity : integer
   payment_status : text\n(unpaid / pending / paid /\nrefunded)
   payment_method : text
   created_at : timestamptz
@@ -117,13 +118,25 @@ entity "booking_reads" as booking_reads {
 }
 
 entity "push_subscriptions" as push_subscriptions {
-  * id : uuid <<PK>>
+  * user_id : uuid <<PK, FK>>
+  * endpoint : text <<PK>>
   --
-  * user_id : uuid <<FK>>
-  endpoint : text
   p256dh : text
   auth : text
   created_at : timestamptz
+}
+
+entity "provider_locations" as provider_locations {
+  * booking_id : uuid <<PK, FK>>
+  --
+  * provider_id : uuid <<FK>>
+  latitude : double precision
+  longitude : double precision
+  accuracy_m : double precision
+  heading_deg : double precision
+  speed_mps : double precision
+  is_sharing : boolean
+  updated_at : timestamptz
 }
 
 entity "reviews" as reviews {
@@ -148,6 +161,8 @@ bookings ||--o{ messages : "สนทนา"
 bookings ||--o{ booking_reads : "สถานะอ่าน / นับข้อความยังไม่ได้อ่าน"
 profiles ||--o{ booking_reads : "อ่านข้อความ"
 profiles ||--o{ push_subscriptions : "สมัครแจ้งเตือน Web Push"
+bookings ||--o| provider_locations : "ตำแหน่งสด 1 งาน : 1 แถว"
+profiles ||--o{ provider_locations : "ช่างแชร์ตำแหน่ง"
 bookings ||--o| reviews : "มีรีวิวได้ 1 ครั้ง"
 profiles ||--o{ reviews : "ลูกค้าเขียนรีวิว"
 profiles ||--o{ reviews : "ช่างได้รับรีวิว"
@@ -171,6 +186,18 @@ end note
 
 note bottom of booking_reads #F7F7F7
   อยู่ใน supabase_realtime → read receipt แบบทันที
+end note
+
+note bottom of push_subscriptions #F7F7F7
+  Primary Key ผสม (user_id, endpoint)
+  ไม่มีคอลัมน์ id
+  RLS: จัดการได้เฉพาะของตนเอง
+end note
+
+note bottom of provider_locations #F7F7F7
+  RLS: ผู้ร่วมการจองอ่านได้
+  Trigger stop_provider_tracking_on_close
+  หยุดแชร์ตำแหน่งเมื่อปิดงาน
 end note
 
 note bottom of reviews #F7F7F7

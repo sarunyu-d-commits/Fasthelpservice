@@ -1,0 +1,84 @@
+@startuml
+title ภาพที่ 3-7 ลำดับการยืนยันตัวตนและการตั้งรหัสผ่านใหม่
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Tahoma
+skinparam defaultFontColor #000000
+skinparam defaultFontSize 12
+skinparam dpi 150
+skinparam shadowing false
+skinparam roundcorner 4
+skinparam ArrowColor #000000
+skinparam ArrowThickness 1.1
+skinparam ArrowFontColor #000000
+skinparam ArrowFontSize 11
+skinparam titleFontSize 17
+skinparam titleFontColor #000000
+skinparam participantBackgroundColor #FFFFFF
+skinparam participantBorderColor #000000
+skinparam participantFontColor #000000
+skinparam actorBackgroundColor #FFFFFF
+skinparam actorBorderColor #000000
+skinparam actorFontColor #000000
+skinparam databaseBackgroundColor #FFFFFF
+skinparam databaseBorderColor #000000
+skinparam sequenceLifeLineBorderColor #000000
+skinparam sequenceGroupBackgroundColor #FFFFFF
+skinparam sequenceGroupBorderColor #000000
+skinparam noteBackgroundColor #F7F7F7
+skinparam noteBorderColor #000000
+
+actor "ผู้ใช้" as User
+participant "เว็บ (Next.js)\nหรือแอป (Expo)" as App
+participant "Server Action /\nSupabase Client" as SA
+participant "Supabase Auth\n(GoTrue)" as Auth
+participant "Brevo SMTP" as SMTP
+participant "Callback Route\n/auth/callback" as CB
+database "Postgres\n(auth.users)" as DB
+
+== สมัครสมาชิก / เข้าสู่ระบบ ==
+User -> App: กรอกอีเมลและรหัสผ่าน
+App -> Auth: signUp / signInWithPassword\n(publishable key)
+Auth -> DB: ตรวจสอบข้อมูลและออก session
+Auth --> App: access token + refresh token
+App -> App: เก็บ session\n(เว็บ: cookie / มือถือ: SecureStore)
+note right of App
+  proxy.ts ตรวจ session ก่อนเข้าหน้า
+  ที่ต้องเข้าสู่ระบบทุกครั้ง
+end note
+
+== ลืมรหัสผ่าน (เปิดลิงก์ข้ามอุปกรณ์ได้) ==
+User -> App: กรอกอีเมลที่หน้า /forgot-password
+App -> SA: requestPasswordReset(email)
+SA -> Auth: POST /auth/v1/recover\n?redirect_to=/auth/callback?next=/reset-password
+Auth -> SMTP: ส่งอีเมลตามเทมเพลตภาษาไทย
+SMTP --> User: ลิงก์ /auth/callback?token_hash=...&type=recovery
+note right of SMTP
+  Brevo rewrite ลิงก์ผ่าน click tracker
+  เปิดจากเบราว์เซอร์หรืออุปกรณ์ใดก็ได้
+end note
+User -> CB: เปิดลิงก์ (ไม่ต้องมี cookie เดิม)
+CB -> Auth: verifyOtp({ type: "recovery", token_hash })
+Auth -> DB: ตรวจสอบ token และสร้าง session
+Auth --> CB: session cookie
+CB --> User: redirect ไป /reset-password
+User -> App: กรอกรหัสผ่านใหม่
+App -> Auth: PUT /auth/v1/user { password }
+Auth -> DB: อัปเดต encrypted_password
+Auth --> App: 200 OK
+User -> App: ล็อกอินด้วยรหัสผ่านใหม่
+App -> Auth: signInWithPassword
+Auth --> App: session ใหม่
+
+== กรณีลิงก์ไม่ถูกต้องหรือหมดอายุ ==
+CB -> Auth: verifyOtp (token_hash ไม่ถูกต้อง)
+Auth --> CB: error otp_expired
+CB --> User: /forgot-password?error_code=otp_expired\nพร้อมข้อความแจ้งเป็นภาษาไทย
+
+== แอปพลิเคชันมือถือ ==
+note over App, CB
+  Deep link fasthelp://auth/callback
+  ใช้ token_hash และ verifyOtp ชุดเดียวกัน
+end note
+
+@enduml

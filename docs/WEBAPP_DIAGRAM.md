@@ -26,7 +26,7 @@ flowchart TB
 
   subgraph Supabase["Supabase"]
     Auth["Auth<br/>email/password · cookie session"]
-    DB[("Postgres<br/>RLS + triggers · profiles · services<br/>bookings · messages · booking_reads<br/>reviews · push_subscriptions")]
+    DB[("Postgres<br/>RLS + triggers · profiles · services<br/>bookings · messages · booking_reads<br/>reviews · push_subscriptions<br/>provider_locations")]
     RT["Realtime<br/>postgres_changes + broadcast typing"]
     Storage[("Storage<br/>chat-images (private)<br/>signed URL")]
   end
@@ -165,7 +165,45 @@ flowchart TB
 
 ---
 
-## 6. สรุปจุดที่ QA แล้วผ่าน
+## 6. การยืนยันตัวตนและการรีเซ็ตรหัสผ่าน
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as ผู้ใช้
+  participant W as เว็บ / แอป
+  participant SA as Server Action
+  participant A as Supabase Auth
+  participant S as Brevo SMTP
+  participant CB as /auth/callback
+
+  U->>W: สมัคร / ล็อกอิน (อีเมล + รหัสผ่าน)
+  W->>A: signUp / signInWithPassword
+  A-->>W: session (cookie ฝั่งเว็บ / SecureStore บนมือถือ)
+
+  U->>W: ลืมรหัสผ่าน (/forgot-password)
+  W->>SA: requestPasswordReset(email)
+  SA->>A: POST /auth/v1/recover?redirect_to=/auth/callback?next=/reset-password
+  A->>S: ส่งอีเมลเทมเพลตไทย ({{ .RedirectTo }}&token_hash=...)
+  S-->>U: ลิงก์ token_hash (เปิดได้ทุกอุปกรณ์)
+  U->>CB: เปิดลิงก์ (ไม่ต้องมี cookie เดิม)
+  CB->>A: verifyOtp({ type: "recovery", token_hash })
+  A-->>CB: session
+  CB-->>U: redirect /reset-password
+  U->>W: ตั้งรหัสผ่านใหม่
+  W->>A: PUT /auth/v1/user
+  A-->>W: 200 OK
+  U->>W: ล็อกอินด้วยรหัสใหม่
+  W->>A: signInWithPassword
+  A-->>W: session ใหม่
+
+  Note over CB,A: ลิงก์เสีย/หมดอายุ → /forgot-password?error_code=otp_expired
+  Note over W,CB: มือถือใช้ deep link fasthelp://auth/callback
+```
+
+---
+
+## 7. สรุปจุดที่ QA แล้วผ่าน
 
 | ส่วน | ผล |
 |---|---|

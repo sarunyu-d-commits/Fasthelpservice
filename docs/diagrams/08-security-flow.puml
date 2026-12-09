@@ -1,0 +1,65 @@
+@startuml
+title ภาพที่ 3-8 ลำดับการตรวจสอบสิทธิ์การเข้าถึงข้อมูล
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Tahoma
+skinparam defaultFontColor #000000
+skinparam defaultFontSize 14
+skinparam dpi 150
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam ArrowColor #000000
+skinparam ArrowThickness 1.1
+skinparam ArrowFontColor #000000
+skinparam ArrowFontSize 12
+skinparam titleFontSize 17
+skinparam titleFontColor #000000
+skinparam activityBackgroundColor #FFFFFF
+skinparam activityBorderColor #000000
+skinparam activityFontColor #000000
+skinparam activityDiamondBackgroundColor #FFFFFF
+skinparam activityDiamondBorderColor #000000
+skinparam swimlaneBackgroundColor #FFFFFF
+skinparam swimlaneBorderColor #000000
+skinparam swimlaneTitleBackgroundColor #F2F2F2
+skinparam swimlaneTitleFontColor #000000
+skinparam noteBackgroundColor #F7F7F7
+skinparam noteBorderColor #000000
+
+|ผู้ใช้|
+start
+:เรียกหน้าเว็บหรือ Server Action;
+
+|Proxy (proxy.ts)|
+:อ่าน session cookie;
+if (มี session?) then (ไม่มี)
+  :redirect ไป /login?next=...;
+  stop
+else (มี)
+endif
+
+|หน้าเว็บ (Server Component)|
+:getSessionUser + getProfile;
+if (role ตรงกับหน้า\nหรือเป็นผู้ร่วมงาน?) then (ไม่ใช่)
+  :redirect ไป /account หรือ /bookings;
+  stop
+else (ใช่)
+endif
+
+|Server Action|
+:ตรวจ session และสิทธิ์ซ้ำ\nก่อนแก้ไขข้อมูล;
+
+|Postgres (RLS + Trigger)|
+:ตรวจ policy ตามบทบาท\n(is_admin / is_provider /\nis_booking_participant);
+if (ผ่าน policy?) then (ไม่ผ่าน)
+  :ปฏิเสธคำขอ\n(0 แถว หรือ error);
+  stop
+else (ผ่าน)
+  :อ่าน/แก้ไขเฉพาะแถวที่อนุญาต;
+endif
+
+|ผู้ใช้|
+:ได้รับผลลัพธ์ตามสิทธิ์;
+stop
+
+@enduml
