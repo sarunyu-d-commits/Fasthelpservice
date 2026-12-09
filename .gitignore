@@ -40,3 +40,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local-only artifacts (ห้าม commit ไฟล์งาน/ไฟล์ทดสอบขนาดใหญ่)
+.dev-server.log
+/Report/
+/PROJECT_PROPOSAL_v2.docx
