@@ -113,6 +113,11 @@ export default async function AdminPage({
           </span>
         </div>
 
+        <p className="mt-1.5 text-xs text-slate-500">
+          ขั้นตอนตรวจสอบ: 1) เปิดดูเอกสาร 2) เทียบชื่อ-นามสกุลกับบัตร
+          3) กดอนุมัติหรือไม่อนุมัติ
+        </p>
+
         {pendingVerifications.length > 0 ? (
           <div className="mt-3 space-y-3">
             {pendingVerifications.map((request) => (

@@ -15,6 +15,12 @@ const initialState: VerificationFormState = {};
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 
+const STEPS = [
+  { title: "กรอกข้อมูล", detail: "ชื่อ-นามสกุลจริงและเบอร์โทรที่ติดต่อได้" },
+  { title: "แนบรูปบัตร", detail: "ถ่ายบัตรประชาชนด้านหน้าให้เห็นชัด" },
+  { title: "รอตรวจสอบ", detail: "แอดมินตรวจเอกสารและอนุมัติภายใน 1–2 วันทำการ" },
+];
+
 function StatusRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-3 text-sm">
@@ -46,6 +52,12 @@ export function ProviderVerificationCard({
   const pending = verification?.status === "pending";
   const rejected = verification?.status === "rejected";
   const canSubmit = !isVerified && !pending;
+
+  function stepState(index: number): "done" | "active" | "todo" {
+    if (isVerified) return "done";
+    if (pending) return index < 2 ? "done" : "active";
+    return index === 0 ? "active" : "todo";
+  }
 
   function onFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -134,6 +146,59 @@ export function ProviderVerificationCard({
                   : "ยืนยันตัวตนเพื่อเพิ่มความน่าเชื่อถือและรับงานมากขึ้น"}
           </p>
         </div>
+      </div>
+
+      <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          ขั้นตอนการยืนยันตัวตน
+        </p>
+        <ol className="mt-2.5 grid gap-2 sm:grid-cols-3">
+          {STEPS.map((step, index) => {
+            const status = stepState(index);
+            return (
+              <li
+                key={step.title}
+                className={`flex items-start gap-2.5 rounded-xl px-3 py-2.5 ${
+                  status === "active"
+                    ? "bg-white ring-1 ring-blue-200"
+                    : status === "done"
+                      ? "bg-emerald-50/80"
+                      : "bg-white/60"
+                }`}
+              >
+                <span
+                  className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
+                    status === "done"
+                      ? "bg-emerald-500 text-white"
+                      : status === "active"
+                        ? "bg-blue-600 text-white"
+                        : "bg-slate-200 text-slate-500"
+                  }`}
+                >
+                  {status === "done" ? "✓" : index + 1}
+                </span>
+                <span className="min-w-0">
+                  <span
+                    className={`block text-xs font-semibold ${
+                      status === "todo" ? "text-slate-500" : "text-slate-900"
+                    }`}
+                  >
+                    {step.title}
+                    {status === "active" && !isVerified ? " · ตอนนี้" : ""}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-slate-500">
+                    {step.detail}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        {!isVerified ? (
+          <p className="mt-2.5 text-[11px] text-slate-500">
+            เตรียมบัตรประชาชนตัวจริง (ด้านหน้า) และใช้ชื่อ-นามสกุลให้ตรงกับบัตร
+          </p>
+        ) : null}
       </div>
 
       {isVerified ? (

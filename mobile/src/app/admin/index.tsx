@@ -1,6 +1,13 @@
 import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 import {
   AlertBox,
@@ -14,7 +21,9 @@ import {
 import {
   fetchAllProviders,
   fetchAllServices,
+  fetchPendingProviderVerifications,
   fetchRecentBookings,
+  reviewProviderVerification,
   setProviderVerified,
   setServiceActive,
 } from "@/lib/api";
@@ -29,15 +38,18 @@ export default function AdminScreen() {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
 
   const { data, loading, error: loadError, reload } = useAsyncData(async () => {
     if (!user) return null;
-    const [providers, services, bookings] = await Promise.all([
-      fetchAllProviders(),
-      fetchAllServices(),
-      fetchRecentBookings(10),
-    ]);
-    return { providers, services, bookings };
+    const [providers, services, bookings, pendingVerifications] =
+      await Promise.all([
+        fetchAllProviders(),
+        fetchAllServices(),
+        fetchRecentBookings(10),
+        fetchPendingProviderVerifications(),
+      ]);
+    return { providers, services, bookings, pendingVerifications };
   });
 
   if (authLoading) return <LoadingView />;
@@ -49,9 +61,36 @@ export default function AdminScreen() {
   if (profile?.role !== "admin") return <Redirect href="/account" />;
   if (loading || !data) return <LoadingView />;
 
-  const { providers, services, bookings } = data;
+  const { providers, services, bookings, pendingVerifications } = data;
   const verifiedCount = providers.filter((provider) => provider.is_verified).length;
   const activeServiceCount = services.filter((service) => service.is_active).length;
+
+  async function handleReview(
+    verificationId: string,
+    decision: "approve" | "reject",
+  ) {
+    if (!user) return;
+    setBusyKey(`verification-${verificationId}`);
+    setError(null);
+    setMessage(null);
+    const result = await reviewProviderVerification({
+      verificationId,
+      decision,
+      note: notes[verificationId] ?? "",
+      reviewerId: user.id,
+    });
+    setBusyKey(null);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setMessage(
+      decision === "approve"
+        ? "อนุมัติการยืนยันตัวตนแล้ว"
+        : "บันทึกผลว่าไม่อนุมัติแล้ว",
+    );
+    await reload();
+  }
 
   async function handleVerify(providerId: string, next: boolean) {
     setBusyKey(`provider-${providerId}`);
@@ -104,6 +143,94 @@ export default function AdminScreen() {
           </View>
         ))}
       </View>
+
+      <Text style={styles.sectionTitle}>คำขอยืนยันตัวตน</Text>
+      <Text style={styles.stepHint}>
+        ขั้นตอนตรวจสอบ: 1) เปิดดูเอกสาร 2) เทียบชื่อ-นามสกุลกับบัตร
+        3) กดอนุมัติหรือไม่อนุมัติ
+      </Text>
+      {pendingVerifications.length === 0 ? (
+        <Card>
+          <Text style={styles.meta}>ไม่มีคำขอรอตรวจสอบ</Text>
+        </Card>
+      ) : (
+        <View style={styles.list}>
+          {pendingVerifications.map((request) => {
+            const busy = busyKey === `verification-${request.id}`;
+            return (
+              <Card key={request.id}>
+                <View style={styles.providerHeader}>
+                  <View style={styles.providerBody}>
+                    <Text style={styles.providerName}>
+                      {request.provider?.full_name || request.legal_name}
+                    </Text>
+                    <Text style={styles.meta}>
+                      ชื่อในบัตร: {request.legal_name} · {request.phone}
+                    </Text>
+                    <Text style={styles.metaSmall}>
+                      ส่งเมื่อ {formatDateTime(request.submitted_at)}
+                    </Text>
+                  </View>
+                  {request.documentUrl ? (
+                    <Pressable
+                      onPress={() =>
+                        void Linking.openURL(request.documentUrl as string)
+                      }
+                      style={({ pressed }) => [
+                        styles.docButton,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={styles.docButtonText}>ดูเอกสาร</Text>
+                    </Pressable>
+                  ) : (
+                    <Text style={styles.docMissing}>เปิดเอกสารไม่ได้</Text>
+                  )}
+                </View>
+
+                <TextInput
+                  value={notes[request.id] ?? ""}
+                  onChangeText={(text) =>
+                    setNotes((current) => ({
+                      ...current,
+                      [request.id]: text,
+                    }))
+                  }
+                  placeholder="หมายเหตุ (ถ้าไม่อนุมัติ)"
+                  placeholderTextColor={colors.slate400}
+                  maxLength={500}
+                  style={styles.noteInput}
+                />
+
+                <View style={styles.actionRow}>
+                  <Pressable
+                    onPress={() => void handleReview(request.id, "approve")}
+                    disabled={busy}
+                    style={({ pressed }) => [
+                      styles.approveButton,
+                      (pressed || busy) && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.approveText}>
+                      {busy ? "กำลังบันทึก..." : "อนุมัติ"}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => void handleReview(request.id, "reject")}
+                    disabled={busy}
+                    style={({ pressed }) => [
+                      styles.rejectButton,
+                      (pressed || busy) && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.rejectText}>ไม่อนุมัติ</Text>
+                  </Pressable>
+                </View>
+              </Card>
+            );
+          })}
+        </View>
+      )}
 
       <Text style={styles.sectionTitle}>ผู้ให้บริการ</Text>
       {providers.length === 0 ? (
@@ -293,6 +420,72 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  stepHint: {
+    marginTop: -spacing.xs,
+    marginBottom: spacing.sm,
+    fontSize: 11,
+    lineHeight: 17,
+    color: colors.slate500,
+  },
+  docButton: {
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.blue200,
+    backgroundColor: colors.blue50,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  docButtonText: {
+    fontSize: 12,
+    fontWeight: font.semibold,
+    color: colors.blue700,
+  },
+  docMissing: {
+    fontSize: 11,
+    color: colors.rose600,
+  },
+  noteInput: {
+    marginTop: spacing.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.slate200,
+    backgroundColor: colors.slate50,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    fontSize: 13,
+    color: colors.slate900,
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  approveButton: {
+    flex: 1,
+    borderRadius: radius.full,
+    backgroundColor: colors.blue600,
+    alignItems: "center",
+    paddingVertical: spacing.sm,
+  },
+  approveText: {
+    fontSize: 13,
+    fontWeight: font.semibold,
+    color: colors.white,
+  },
+  rejectButton: {
+    flex: 1,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.rose200,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    paddingVertical: spacing.sm,
+  },
+  rejectText: {
+    fontSize: 13,
+    fontWeight: font.semibold,
+    color: colors.rose600,
   },
   link: {
     fontSize: 13,

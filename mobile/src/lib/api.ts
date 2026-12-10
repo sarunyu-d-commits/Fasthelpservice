@@ -616,6 +616,79 @@ export async function fetchMyProviderVerification(
   return (data as ProviderVerification | null) ?? null;
 }
 
+export type ProviderVerificationWithProvider = ProviderVerification & {
+  provider: Pick<Profile, "full_name" | "phone" | "avatar_url"> | null;
+  documentUrl: string | null;
+};
+
+export async function fetchPendingProviderVerifications(): Promise<
+  ProviderVerificationWithProvider[]
+> {
+  if (!isSupabaseConfigured) return [];
+  const { data, error } = await supabase
+    .from("provider_verifications")
+    .select(
+      "*, provider:profiles!provider_verifications_provider_id_fkey(full_name,phone,avatar_url)",
+    )
+    .eq("status", "pending")
+    .order("submitted_at", { ascending: true });
+  if (error || !data) return [];
+
+  return await Promise.all(
+    (data as (ProviderVerification & {
+      provider: Pick<Profile, "full_name" | "phone" | "avatar_url"> | null;
+    })[]).map(async (row) => {
+      const { data: signed } = await supabase.storage
+        .from("verification-docs")
+        .createSignedUrl(row.id_card_path, 60 * 30);
+      return { ...row, documentUrl: signed?.signedUrl ?? null };
+    }),
+  );
+}
+
+export async function reviewProviderVerification(input: {
+  verificationId: string;
+  decision: "approve" | "reject";
+  note: string;
+  reviewerId: string;
+}): Promise<{ error?: string }> {
+  const { data: request, error } = await supabase
+    .from("provider_verifications")
+    .select("id,provider_id,status")
+    .eq("id", input.verificationId)
+    .maybeSingle();
+
+  if (error || !request || request.status !== "pending") {
+    return { error: "ไม่พบคำขอ หรือคำขอนี้ถูกตรวจสอบแล้ว" };
+  }
+
+  const approved = input.decision === "approve";
+  const { error: updateError } = await supabase
+    .from("provider_verifications")
+    .update({
+      status: approved ? "approved" : "rejected",
+      note: input.note.trim() || null,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: input.reviewerId,
+    })
+    .eq("id", input.verificationId);
+
+  if (updateError) return { error: "บันทึกผลการตรวจสอบไม่สำเร็จ" };
+
+  if (approved) {
+    const { error: providerError } = await supabase
+      .from("provider_profiles")
+      .upsert({ id: request.provider_id, is_verified: true }, {
+        onConflict: "id",
+      });
+    if (providerError) {
+      return { error: "อัปเดตสถานะยืนยันของช่างไม่สำเร็จ" };
+    }
+  }
+
+  return {};
+}
+
 export async function uploadVerificationDocument(input: {
   userId: string;
   uri: string;

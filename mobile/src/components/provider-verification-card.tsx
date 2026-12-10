@@ -11,6 +11,12 @@ import { formatDateTime } from "@/lib/format";
 import type { ProviderVerification } from "@/lib/types";
 import { colors, font, radius, spacing } from "@/theme";
 
+const STEPS = [
+  { title: "กรอกข้อมูล", detail: "ชื่อ-นามสกุลจริงและเบอร์โทรที่ติดต่อได้" },
+  { title: "แนบรูปบัตร", detail: "ถ่ายบัตรประชาชนด้านหน้าให้เห็นชัด" },
+  { title: "รอตรวจสอบ", detail: "แอดมินอนุมัติภายใน 1–2 วันทำการ" },
+];
+
 export function ProviderVerificationCard({
   userId,
   isVerified,
@@ -33,6 +39,12 @@ export function ProviderVerificationCard({
   const pending = verification?.status === "pending";
   const rejected = verification?.status === "rejected";
   const canSubmit = !isVerified && !pending;
+
+  function stepState(index: number): "done" | "active" | "todo" {
+    if (isVerified) return "done";
+    if (pending) return index < 2 ? "done" : "active";
+    return index === 0 ? "active" : "todo";
+  }
 
   async function pickDocument() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -118,6 +130,55 @@ export function ProviderVerificationCard({
                   : "ยืนยันตัวตนเพื่อเพิ่มความน่าเชื่อถือ"}
           </Text>
         </View>
+      </View>
+
+      <View style={styles.stepsBox}>
+        <Text style={styles.stepsLabel}>ขั้นตอนการยืนยันตัวตน</Text>
+        {STEPS.map((step, index) => {
+          const status = stepState(index);
+          return (
+            <View
+              key={step.title}
+              style={[
+                styles.stepRow,
+                status === "active" && styles.stepRowActive,
+                status === "done" && styles.stepRowDone,
+              ]}
+            >
+              <View
+                style={[
+                  styles.stepDot,
+                  status === "done"
+                    ? styles.stepDotDone
+                    : status === "active"
+                      ? styles.stepDotActive
+                      : styles.stepDotTodo,
+                ]}
+              >
+                <Text style={styles.stepDotText}>
+                  {status === "done" ? "✓" : index + 1}
+                </Text>
+              </View>
+              <View style={styles.stepBody}>
+                <Text
+                  style={[
+                    styles.stepTitle,
+                    status === "todo" && styles.stepTitleTodo,
+                  ]}
+                >
+                  {step.title}
+                  {status === "active" && !isVerified ? " · ตอนนี้" : ""}
+                </Text>
+                <Text style={styles.stepDetail}>{step.detail}</Text>
+              </View>
+            </View>
+          );
+        })}
+        {!isVerified ? (
+          <Text style={styles.stepHint}>
+            เตรียมบัตรประชาชนตัวจริง (ด้านหน้า) และใช้ชื่อ-นามสกุลให้ตรงกับบัตร
+          </Text>
+        ) : null}
       </View>
 
       {isVerified ? (
@@ -245,6 +306,75 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 12,
     lineHeight: 18,
+    color: colors.slate500,
+  },
+  stepsBox: {
+    marginTop: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.slate50,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  stepsLabel: {
+    fontSize: 10,
+    fontWeight: font.bold,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    color: colors.slate500,
+  },
+  stepRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
+  stepRowActive: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.blue100,
+  },
+  stepRowDone: {
+    backgroundColor: colors.emerald50,
+  },
+  stepDot: {
+    marginTop: 1,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepDotDone: { backgroundColor: colors.emerald600 },
+  stepDotActive: { backgroundColor: colors.blue500 },
+  stepDotTodo: { backgroundColor: colors.slate200 },
+  stepDotText: {
+    fontSize: 11,
+    fontWeight: font.bold,
+    color: colors.white,
+  },
+  stepBody: {
+    flex: 1,
+    gap: 1,
+  },
+  stepTitle: {
+    fontSize: 12,
+    fontWeight: font.semibold,
+    color: colors.slate900,
+  },
+  stepTitleTodo: {
+    color: colors.slate500,
+  },
+  stepDetail: {
+    fontSize: 11,
+    lineHeight: 16,
+    color: colors.slate500,
+  },
+  stepHint: {
+    marginTop: 2,
+    fontSize: 11,
+    lineHeight: 16,
     color: colors.slate500,
   },
   successBox: {
