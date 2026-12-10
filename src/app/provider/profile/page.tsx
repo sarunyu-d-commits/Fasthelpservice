@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { AvatarUpload } from "@/components/avatar-upload";
 import { ArrowLeftIcon } from "@/components/icons";
 import { ProviderProfileForm } from "@/components/provider-profile-form";
+import { ProviderVerificationCard } from "@/components/provider-verification-card";
 import {
+  getMyProviderVerification,
   getProfile,
   getProviderProfile,
   getProviderServiceIds,
@@ -18,12 +20,14 @@ export default async function ProviderProfilePage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/provider/profile");
 
-  const [profile, services, provider, selectedServiceIds] = await Promise.all([
-    getProfile(user.id),
-    getServices(),
-    getProviderProfile(user.id),
-    getProviderServiceIds(user.id),
-  ]);
+  const [profile, services, provider, selectedServiceIds, verification] =
+    await Promise.all([
+      getProfile(user.id),
+      getServices(),
+      getProviderProfile(user.id),
+      getProviderServiceIds(user.id),
+      getMyProviderVerification(user.id),
+    ]);
   if (profile?.role !== "provider") redirect("/bookings");
 
   const initial = (profile?.full_name || user.email || "?")
@@ -63,6 +67,14 @@ export default async function ProviderProfilePage() {
           userId={user.id}
           currentUrl={profile?.avatar_url ?? null}
           initial={initial}
+        />
+      </div>
+
+      <div className="mt-5">
+        <ProviderVerificationCard
+          userId={user.id}
+          isVerified={provider?.is_verified ?? false}
+          verification={verification}
         />
       </div>
 

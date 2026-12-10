@@ -12,6 +12,7 @@ import type {
   OpenJob,
   Profile,
   ProviderProfile,
+  ProviderVerification,
   ProviderWithProfile,
   Review,
   Service,
@@ -664,5 +665,119 @@ export async function getServiceRatings(): Promise<Record<string, number>> {
     );
   } catch {
     return {};
+  }
+}
+
+export type PlatformStats = {
+  ratingAvg: number | null;
+  reviewCount: number;
+  verifiedProviders: number;
+  totalProviders: number;
+};
+
+const EMPTY_PLATFORM_STATS: PlatformStats = {
+  ratingAvg: null,
+  reviewCount: 0,
+  verifiedProviders: 0,
+  totalProviders: 0,
+};
+
+// สถิติจริงสำหรับหน้าแรก: ใช้ค่าเฉลี่ย/จำนวนรีวิวที่ trigger อัปเดตไว้ใน
+// provider_profiles จึงไม่ต้องดึงรีวิวทั้งหมด และได้ตัวเลขตรงกับโปรไฟล์ช่าง
+export async function getPlatformStats(): Promise<PlatformStats> {
+  const supabase = createPublicClient();
+  if (!supabase) return EMPTY_PLATFORM_STATS;
+
+  try {
+    const { data, error } = await supabase
+      .from("provider_profiles")
+      .select("is_verified,rating_avg,rating_count");
+
+    if (error || !data) return EMPTY_PLATFORM_STATS;
+
+    let sum = 0;
+    let reviewCount = 0;
+    let verifiedProviders = 0;
+
+    for (const row of data as {
+      is_verified: boolean;
+      rating_avg: number | string;
+      rating_count: number;
+    }[]) {
+      if (row.is_verified) verifiedProviders += 1;
+      const count = Number(row.rating_count) || 0;
+      if (count > 0) {
+        sum += (Number(row.rating_avg) || 0) * count;
+        reviewCount += count;
+      }
+    }
+
+    return {
+      ratingAvg: reviewCount > 0 ? sum / reviewCount : null,
+      reviewCount,
+      verifiedProviders,
+      totalProviders: data.length,
+    };
+  } catch {
+    return EMPTY_PLATFORM_STATS;
+  }
+}
+
+export type ProviderVerificationWithProvider = ProviderVerification & {
+  provider: Pick<Profile, "full_name" | "phone" | "avatar_url"> | null;
+  documentUrl: string | null;
+};
+
+export async function getMyProviderVerification(
+  providerId: string,
+): Promise<ProviderVerification | null> {
+  if (!isSupabaseConfigured()) return null;
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("provider_verifications")
+      .select("*")
+      .eq("provider_id", providerId)
+      .order("submitted_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) return null;
+    return (data as ProviderVerification | null) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getPendingProviderVerifications(): Promise<
+  ProviderVerificationWithProvider[]
+> {
+  if (!isSupabaseConfigured()) return [];
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("provider_verifications")
+      .select(
+        "*, provider:profiles!provider_verifications_provider_id_fkey(full_name,phone,avatar_url)",
+      )
+      .eq("status", "pending")
+      .order("submitted_at", { ascending: true });
+
+    if (error || !data) return [];
+
+    return await Promise.all(
+      (data as (ProviderVerification & {
+        provider: Pick<Profile, "full_name" | "phone" | "avatar_url"> | null;
+      })[]).map(async (row) => {
+        const { data: signed } = await supabase.storage
+          .from("verification-docs")
+          .createSignedUrl(row.id_card_path, 60 * 30);
+        return { ...row, documentUrl: signed?.signedUrl ?? null };
+      }),
+    );
+  } catch {
+    return [];
   }
 }

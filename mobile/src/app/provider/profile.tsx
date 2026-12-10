@@ -16,7 +16,9 @@ import {
   Screen,
   TextField,
 } from "@/components/ui";
+import { ProviderVerificationCard } from "@/components/provider-verification-card";
 import {
+  fetchMyProviderVerification,
   fetchProviderProfile,
   fetchProviderServiceIds,
   fetchServices,
@@ -162,14 +164,16 @@ export default function ProviderProfileScreen() {
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
 
-  const { data, loading } = useAsyncData(async () => {
+  const { data, loading, reload } = useAsyncData(async () => {
     if (!user) return null;
-    const [services, provider, selectedServiceIds] = await Promise.all([
-      fetchServices(),
-      fetchProviderProfile(user.id),
-      fetchProviderServiceIds(user.id),
-    ]);
-    return { services, provider, selectedServiceIds };
+    const [services, provider, selectedServiceIds, verification] =
+      await Promise.all([
+        fetchServices(),
+        fetchProviderProfile(user.id),
+        fetchProviderServiceIds(user.id),
+        fetchMyProviderVerification(user.id),
+      ]);
+    return { services, provider, selectedServiceIds, verification };
   });
 
   if (authLoading) return <LoadingView />;
@@ -193,6 +197,15 @@ export default function ProviderProfileScreen() {
       <Text style={styles.subtitle}>
         ข้อมูลนี้จะแสดงให้ลูกค้าเห็นเมื่อคุณรับงาน
       </Text>
+
+      <View style={styles.verificationWrap}>
+        <ProviderVerificationCard
+          userId={user.id}
+          isVerified={data.provider?.is_verified ?? false}
+          verification={data.verification}
+          onSubmitted={() => void reload()}
+        />
+      </View>
 
       <Card style={styles.gap}>
         <ProviderProfileForm
@@ -227,6 +240,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     color: colors.slate500,
+  },
+  verificationWrap: {
+    marginTop: spacing.md,
+    marginBottom: spacing.md,
   },
   gap: {
     marginTop: spacing.lg,

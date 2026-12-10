@@ -11,6 +11,7 @@ import type {
   OpenJob,
   Profile,
   ProviderProfile,
+  ProviderVerification,
   ProviderWithProfile,
   Review,
   Service,
@@ -70,6 +71,101 @@ export async function fetchServiceBySlug(slug: string): Promise<Service | null> 
     .maybeSingle();
   if (error) return SEED_SERVICES.find((s) => s.slug === slug) ?? null;
   return (data as Service | null) ?? null;
+}
+
+export type PlatformStats = {
+  ratingAvg: number | null;
+  reviewCount: number;
+  verifiedProviders: number;
+  totalProviders: number;
+};
+
+const EMPTY_PLATFORM_STATS: PlatformStats = {
+  ratingAvg: null,
+  reviewCount: 0,
+  verifiedProviders: 0,
+  totalProviders: 0,
+};
+
+export async function fetchPlatformStats(): Promise<PlatformStats> {
+  if (!isSupabaseConfigured) return EMPTY_PLATFORM_STATS;
+  const { data, error } = await supabase
+    .from("provider_profiles")
+    .select("is_verified,rating_avg,rating_count");
+  if (error || !data) return EMPTY_PLATFORM_STATS;
+
+  let sum = 0;
+  let reviewCount = 0;
+  let verifiedProviders = 0;
+  for (const row of data as {
+    is_verified: boolean;
+    rating_avg: number | string;
+    rating_count: number;
+  }[]) {
+    if (row.is_verified) verifiedProviders += 1;
+    const count = Number(row.rating_count) || 0;
+    if (count > 0) {
+      sum += (Number(row.rating_avg) || 0) * count;
+      reviewCount += count;
+    }
+  }
+
+  return {
+    ratingAvg: reviewCount > 0 ? sum / reviewCount : null,
+    reviewCount,
+    verifiedProviders,
+    totalProviders: data.length,
+  };
+}
+
+// ค่าเฉลี่ยรีวิวต่อบริการ คำนวณจากช่างที่ให้บริการนั้น
+export async function fetchServiceRatings(): Promise<Record<string, number>> {
+  if (!isSupabaseConfigured) return {};
+  const [linksResult, reviewsResult] = await Promise.all([
+    supabase.from("provider_services").select("provider_id,service_id"),
+    supabase.from("reviews").select("provider_id,rating"),
+  ]);
+  if (
+    linksResult.error ||
+    reviewsResult.error ||
+    !linksResult.data ||
+    !reviewsResult.data
+  ) {
+    return {};
+  }
+
+  const links = linksResult.data as {
+    provider_id: string;
+    service_id: string;
+  }[];
+  const reviews = reviewsResult.data as {
+    provider_id: string;
+    rating: number;
+  }[];
+
+  const servicesByProvider = new Map<string, string[]>();
+  for (const link of links) {
+    const current = servicesByProvider.get(link.provider_id) ?? [];
+    current.push(link.service_id);
+    servicesByProvider.set(link.provider_id, current);
+  }
+
+  const totals = new Map<string, { sum: number; count: number }>();
+  for (const review of reviews) {
+    for (const serviceId of servicesByProvider.get(review.provider_id) ?? []) {
+      const current = totals.get(serviceId) ?? { sum: 0, count: 0 };
+      current.sum += review.rating;
+      current.count += 1;
+      totals.set(serviceId, current);
+    }
+  }
+
+  return Object.fromEntries(
+    Array.from(totals, ([serviceId, value]) => [
+      serviceId,
+      value.sum / value.count,
+    ]),
+  );
 }
 
 export async function fetchCustomerBookings(
@@ -503,6 +599,79 @@ export async function fetchChatImageUrl(
     .from("chat-images")
     .createSignedUrl(path, 60 * 60);
   return error ? null : (data?.signedUrl ?? null);
+}
+
+export async function fetchMyProviderVerification(
+  providerId: string,
+): Promise<ProviderVerification | null> {
+  if (!isSupabaseConfigured) return null;
+  const { data, error } = await supabase
+    .from("provider_verifications")
+    .select("*")
+    .eq("provider_id", providerId)
+    .order("submitted_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return null;
+  return (data as ProviderVerification | null) ?? null;
+}
+
+export async function uploadVerificationDocument(input: {
+  userId: string;
+  uri: string;
+  mimeType: string;
+}): Promise<{ path?: string; error?: string }> {
+  const extension = CHAT_IMAGE_EXTENSIONS[input.mimeType];
+  if (!extension) return { error: "รองรับเฉพาะรูปภาพ JPG, PNG และ WEBP" };
+
+  const blob = await fetch(input.uri).then((response) => response.blob());
+  if (blob.size > 5 * 1024 * 1024) {
+    return { error: "ขนาดรูปต้องไม่เกิน 5 MB" };
+  }
+
+  const path = `${input.userId}/${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage
+    .from("verification-docs")
+    .upload(path, blob, { contentType: input.mimeType, upsert: false });
+  if (error) {
+    return {
+      error:
+        "อัปโหลดเอกสารไม่สำเร็จ — ตรวจสอบว่ารัน SQL ระบบยืนยันตัวตนแล้ว",
+    };
+  }
+  return { path };
+}
+
+export async function submitProviderVerification(input: {
+  userId: string;
+  legalName: string;
+  phone: string;
+  idCardPath: string;
+}): Promise<{ error?: string }> {
+  if (input.legalName.trim().length < 3) {
+    return { error: "กรุณากรอกชื่อ-นามสกุลจริง" };
+  }
+  if (!/^[0-9+\-()\s]{8,20}$/.test(input.phone.trim())) {
+    return { error: "กรุณากรอกเบอร์โทรให้ถูกต้อง" };
+  }
+  if (!input.idCardPath.startsWith(`${input.userId}/`)) {
+    return { error: "ไม่พบไฟล์เอกสาร กรุณาอัปโหลดใหม่" };
+  }
+
+  const { error } = await supabase.from("provider_verifications").insert({
+    provider_id: input.userId,
+    legal_name: input.legalName.trim(),
+    phone: input.phone.trim(),
+    id_card_path: input.idCardPath,
+  });
+
+  if (error) {
+    if (error.code === "23505") {
+      return { error: "มีคำขอที่รอตรวจสอบอยู่แล้ว" };
+    }
+    return { error: "ส่งคำขอไม่สำเร็จ กรุณาลองใหม่" };
+  }
+  return {};
 }
 
 export async function submitReview(input: {

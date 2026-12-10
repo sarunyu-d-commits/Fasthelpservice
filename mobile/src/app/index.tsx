@@ -9,7 +9,7 @@ import {
   LoadingView,
   Screen,
 } from "@/components/ui";
-import { fetchServices } from "@/lib/api";
+import { fetchPlatformStats, fetchServiceRatings, fetchServices } from "@/lib/api";
 import { formatTHB } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import type { Service } from "@/lib/types";
@@ -71,11 +71,22 @@ function PopularCard({ service }: { service: Service }) {
 export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const { data: services, loading, error, reload } = useAsyncData(fetchServices);
+  const { data, loading, error, reload } = useAsyncData(async () => {
+    const [services, stats, ratings] = await Promise.all([
+      fetchServices(),
+      fetchPlatformStats(),
+      fetchServiceRatings(),
+    ]);
+    return { services, stats, ratings };
+  });
 
-  if (loading && !services) return <LoadingView />;
+  if (loading && !data) return <LoadingView />;
 
-  const list = services ?? [];
+  const list = data?.services ?? [];
+  const stats = data?.stats ?? null;
+  const ratings = data?.ratings ?? {};
+  const ratingLabel = stats?.ratingAvg ? stats.ratingAvg.toFixed(1) : null;
+  const reviewCountLabel = (stats?.reviewCount ?? 0).toLocaleString("th-TH");
   const popular = list.slice(0, 6);
   const cheapest = list.length
     ? Math.min(...list.map((service) => service.base_price))
@@ -157,9 +168,16 @@ export default function HomeScreen() {
           </View>
           <View style={styles.stat}>
             <Text style={styles.statLabel}>คะแนนเฉลี่ย</Text>
-            <Text style={styles.statValue}>4.8 ⭐</Text>
+            <Text style={styles.statValue}>
+              {ratingLabel ? `${ratingLabel} ⭐` : "—"}
+            </Text>
           </View>
         </View>
+        <Text style={styles.heroTrust}>
+          {stats && stats.verifiedProviders > 0
+            ? `✓ ช่างยืนยันตัวตนแล้ว ${stats.verifiedProviders} คน · ${reviewCountLabel} รีวิวจริง`
+            : "✓ ระบบยืนยันตัวตนช่าง · รีวิวจากลูกค้าจริง"}
+        </Text>
       </View>
 
       <View style={styles.card}>
@@ -189,7 +207,11 @@ export default function HomeScreen() {
       </Text>
       <View style={styles.list}>
         {popular.map((service) => (
-          <ServiceCard key={service.id} service={service} />
+          <ServiceCard
+            key={service.id}
+            service={service}
+            rating={ratings[service.id] ?? null}
+          />
         ))}
       </View>
 
@@ -364,6 +386,12 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: font.extrabold,
     color: colors.ink,
+  },
+  heroTrust: {
+    marginTop: spacing.sm,
+    fontSize: 11,
+    lineHeight: 16,
+    color: colors.slate500,
   },
   card: {
     marginTop: spacing.xl,

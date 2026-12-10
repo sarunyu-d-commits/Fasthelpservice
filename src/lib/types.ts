@@ -43,6 +43,21 @@ export interface ProviderProfile {
   rating_count: number;
 }
 
+export type VerificationStatus = "pending" | "approved" | "rejected";
+
+export interface ProviderVerification {
+  id: string;
+  provider_id: string;
+  legal_name: string;
+  phone: string;
+  id_card_path: string;
+  status: VerificationStatus;
+  note: string | null;
+  submitted_at: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+}
+
 export interface Booking {
   id: string;
   customer_id: string;

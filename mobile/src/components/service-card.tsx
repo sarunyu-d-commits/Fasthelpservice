@@ -5,7 +5,13 @@ import { formatTHB } from "@/lib/format";
 import type { Service } from "@/lib/types";
 import { colors, font, radius, shadow, spacing } from "@/theme";
 
-export function ServiceCard({ service }: { service: Service }) {
+export function ServiceCard({
+  service,
+  rating = null,
+}: {
+  service: Service;
+  rating?: number | null;
+}) {
   return (
     <Link href={`/services/${service.slug}`} asChild>
       <Pressable
@@ -27,9 +33,11 @@ export function ServiceCard({ service }: { service: Service }) {
             <Text style={styles.name} numberOfLines={1}>
               {service.name}
             </Text>
-            <View style={styles.rating}>
-              <Text style={styles.ratingText}>★ 4.8</Text>
-            </View>
+            {rating ? (
+              <View style={styles.rating}>
+                <Text style={styles.ratingText}>★ {rating.toFixed(1)}</Text>
+              </View>
+            ) : null}
           </View>
           <Text style={styles.description} numberOfLines={2}>
             {service.description}

@@ -23,7 +23,7 @@ import {
   StarIcon,
   WrenchIcon,
 } from "@/components/icons";
-import { getAppReviews, getServiceRatings, getServices } from "@/lib/data";
+import { getAppReviews, getPlatformStats, getServiceRatings, getServices } from "@/lib/data";
 import { formatDate, formatTHB } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
@@ -67,15 +67,20 @@ const highlights = [
 ];
 
 export default async function HomePage() {
-  const [services, appReviews, serviceRatings] = await Promise.all([
+  const [services, appReviews, serviceRatings, stats] = await Promise.all([
     getServices(),
     getAppReviews(),
     getServiceRatings(),
+    getPlatformStats(),
   ]);
   const popular = services.slice(0, 6);
   const cheapest = services.length
     ? Math.min(...services.map((service) => service.base_price))
     : 0;
+  const ratingLabel = stats.ratingAvg
+    ? stats.ratingAvg.toFixed(1)
+    : null;
+  const reviewCountLabel = stats.reviewCount.toLocaleString("th-TH");
 
   const categoryInfo = Array.from(new Set(services.map((s) => s.category))).map(
     (name) => {
@@ -180,27 +185,34 @@ export default async function HomePage() {
 
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex -space-x-2">
-                  {["น", "ป", "ก"].map((initial, index) => (
-                    <span
-                      key={initial}
-                      className={`grid size-8 place-items-center rounded-full border-2 border-white text-[11px] font-bold text-white ${
-                        ["bg-blue-500", "bg-sky-500", "bg-sky-500"][index]
-                      }`}
-                    >
-                      {initial}
-                    </span>
-                  ))}
-                </div>
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-500 ring-1 ring-amber-100">
+                  <StarIcon className="size-4" />
+                </span>
                 <div>
-                  <div className="flex items-center gap-0.5 text-amber-400">
+                  <div className="flex items-center gap-0.5">
                     {Array.from({ length: 5 }).map((_, index) => (
-                      <StarIcon key={index} className="size-3" />
+                      <StarIcon
+                        key={index}
+                        className={`size-3 ${
+                          ratingLabel &&
+                          index < Math.round(stats.ratingAvg ?? 0)
+                            ? "text-amber-400"
+                            : "text-slate-200"
+                        }`}
+                      />
                     ))}
                   </div>
                   <p className="text-xs text-slate-500">
-                    <span className="font-semibold text-slate-700">4.9</span> จาก
-                    2,100+ รีวิว
+                    {ratingLabel ? (
+                      <>
+                        <span className="font-semibold text-slate-700">
+                          {ratingLabel}
+                        </span>{" "}
+                        จาก {reviewCountLabel} รีวิวจริง
+                      </>
+                    ) : (
+                      "รอรีวิวแรกจากลูกค้า"
+                    )}
                   </p>
                 </div>
               </div>
@@ -208,7 +220,9 @@ export default async function HomePage() {
               <div className="flex flex-wrap gap-4 text-xs font-medium text-slate-600">
                 <span className="inline-flex items-center gap-1.5">
                   <BadgeCheckIcon className="size-4 text-blue-500" />
-                  ช่างผ่านการตรวจสอบ
+                  {stats.verifiedProviders > 0
+                    ? `ช่างยืนยันตัวตนแล้ว ${stats.verifiedProviders} คน`
+                    : "ระบบยืนยันตัวตนช่าง"}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldIcon className="size-4 text-blue-500" />
@@ -229,8 +243,8 @@ export default async function HomePage() {
             {[
               { label: "บริการเริ่มต้น", value: formatTHB(cheapest) },
               { label: "หมวดบริการ", value: `${services.length}+` },
-              { label: "คะแนนเฉลี่ย", value: "4.9" },
-              { label: "เวลาตอบรับเฉลี่ย", value: "15 นาที" },
+              { label: "คะแนนเฉลี่ย", value: ratingLabel ?? "—" },
+              { label: "รีวิวทั้งหมด", value: reviewCountLabel },
             ].map((stat) => (
               <div key={stat.label} className="px-2 text-center sm:text-left">
                 <dt className="text-xs text-slate-500">{stat.label}</dt>
@@ -429,9 +443,15 @@ export default async function HomePage() {
             <div className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white p-6 shadow-xl shadow-blue-900/10">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-slate-400">ความพึงพอใจลูกค้า</p>
+                  <p className="text-xs text-slate-400">คะแนนเฉลี่ยจากรีวิว</p>
                   <p className="font-display text-3xl font-extrabold text-ink">
-                    98<span className="text-lg text-blue-600">%</span>
+                    {ratingLabel ?? "—"}
+                    {ratingLabel ? (
+                      <span className="text-lg text-amber-500"> ★</span>
+                    ) : null}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    จาก {reviewCountLabel} รีวิวจริง
                   </p>
                 </div>
                 <span className="grid size-12 place-items-center rounded-2xl bg-amber-50 text-amber-500">
@@ -441,10 +461,10 @@ export default async function HomePage() {
 
               <div className="mt-5 grid grid-cols-2 gap-3">
                 {[
-                  { label: "ช่างที่ตรวจสอบแล้ว", value: "500+" },
-                  { label: "งานที่สำเร็จ", value: "12,000+" },
-                  { label: "ตอบรับเฉลี่ย", value: "15 นาที" },
-                  { label: "บริการครอบคลุม", value: "12 จังหวัด" },
+                  { label: "ช่างยืนยันตัวตนแล้ว", value: stats.verifiedProviders },
+                  { label: "ช่างในระบบ", value: stats.totalProviders },
+                  { label: "รีวิวจากลูกค้า", value: reviewCountLabel },
+                  { label: "บริการที่เปิดให้จอง", value: services.length },
                 ].map((item) => (
                   <div
                     key={item.label}

@@ -44,6 +44,63 @@ export async function setProviderVerified(formData: FormData) {
   redirect("/admin?message=provider-updated");
 }
 
+export async function reviewProviderVerification(formData: FormData) {
+  if (!isSupabaseConfigured()) redirect("/admin?error=supabase");
+
+  const verificationId = String(formData.get("verification_id") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  const note = String(formData.get("note") ?? "").trim().slice(0, 500);
+
+  if (
+    !UUID_PATTERN.test(verificationId) ||
+    (decision !== "approve" && decision !== "reject")
+  ) {
+    redirect("/admin?error=invalid");
+  }
+
+  const supabase = await requireAdmin();
+  const auth = await getAuthContext();
+
+  const { data: request } = await supabase
+    .from("provider_verifications")
+    .select("id,provider_id,status")
+    .eq("id", verificationId)
+    .maybeSingle();
+
+  if (!request || request.status !== "pending") {
+    redirect("/admin?error=verification");
+  }
+
+  const approved = decision === "approve";
+  const { error } = await supabase
+    .from("provider_verifications")
+    .update({
+      status: approved ? "approved" : "rejected",
+      note: note || null,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: auth?.user.id ?? null,
+    })
+    .eq("id", verificationId);
+
+  if (error) redirect("/admin?error=verification");
+
+  if (approved) {
+    const { error: providerError } = await supabase
+      .from("provider_profiles")
+      .upsert({ id: request.provider_id, is_verified: true }, {
+        onConflict: "id",
+      });
+    if (providerError) redirect("/admin?error=verification");
+  }
+
+  revalidateAdmin();
+  revalidatePath("/provider/profile");
+  revalidatePath("/admin");
+  redirect(
+    `/admin?message=${approved ? "verification-approved" : "verification-rejected"}`,
+  );
+}
+
 export async function setServiceActive(formData: FormData) {
   if (!isSupabaseConfigured()) redirect("/admin?error=supabase");
 
