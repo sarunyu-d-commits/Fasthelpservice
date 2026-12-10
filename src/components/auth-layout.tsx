@@ -34,7 +34,7 @@ export function AuthShell({
       <div className="mt-5 flex items-center justify-center gap-4 text-[11px] font-medium text-slate-500">
         <span className="inline-flex items-center gap-1">
           <ShieldIcon className="size-3.5 text-blue-500" />
-          ช่างผ่านการตรวจสอบ
+          ช่างผ่านการยืนยันตัวตน
         </span>
         <span className="inline-flex items-center gap-1">
           <BadgeCheckIcon className="size-3.5 text-blue-500" />
@@ -42,7 +42,7 @@ export function AuthShell({
         </span>
         <span className="inline-flex items-center gap-1">
           <StarIcon className="size-3.5 text-amber-400" />
-          4.9
+          รีวิวจริงจากลูกค้า
         </span>
       </div>
     </div>

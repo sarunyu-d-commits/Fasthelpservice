@@ -233,7 +233,11 @@ export default async function HomePage() {
           </div>
 
           <div className="animate-fade-up anim-delay-2">
-            <AppPreview />
+            <AppPreview
+              ratingAvg={stats.ratingAvg}
+              reviewCount={stats.reviewCount}
+              verifiedProviders={stats.verifiedProviders}
+            />
           </div>
         </div>
 

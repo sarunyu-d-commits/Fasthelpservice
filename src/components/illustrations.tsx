@@ -82,9 +82,17 @@ const previewServices = [
 
 /**
  * Decorative in-app preview used in the marketing hero.
- * Purely presentational — no real data.
+ * ตัวเลขคะแนน/จำนวนรีวิวส่งเข้ามาจากข้อมูลจริงของหน้าแรก
  */
-export function AppPreview() {
+export function AppPreview({
+  ratingAvg = null,
+  reviewCount = 0,
+  verifiedProviders = 0,
+}: {
+  ratingAvg?: number | null;
+  reviewCount?: number;
+  verifiedProviders?: number;
+}) {
   return (
     <div className="relative mx-auto w-full max-w-[340px]">
       <div className="absolute -right-8 -top-8 size-40 rounded-full bg-blue-200/50 blur-3xl" />
@@ -205,15 +213,25 @@ export function AppPreview() {
         </span>
         <span>
           <span className="block text-[10px] text-slate-400">คะแนนเฉลี่ย</span>
-          <span className="block text-xs font-bold text-ink">4.9 · 2,100+ รีวิว</span>
+          <span className="block text-xs font-bold text-ink">
+            {ratingAvg
+              ? `${ratingAvg.toFixed(1)} · ${reviewCount.toLocaleString("th-TH")} รีวิว`
+              : "รอรีวิวแรกจากลูกค้า"}
+          </span>
         </span>
       </div>
 
       <div className="animate-float-slow absolute -right-6 top-44 hidden items-center gap-2 rounded-2xl border border-white/60 bg-white/95 px-3 py-2.5 shadow-xl shadow-blue-900/10 backdrop-blur sm:flex">
         <BadgeCheckIcon className="size-8 text-blue-500" />
         <span>
-          <span className="block text-[10px] text-slate-400">ตรวจสอบแล้ว</span>
-          <span className="block text-xs font-bold text-ink">ช่างมืออาชีพ</span>
+          <span className="block text-[10px] text-slate-400">
+            ช่างยืนยันตัวตน
+          </span>
+          <span className="block text-xs font-bold text-ink">
+            {verifiedProviders > 0
+              ? `ยืนยันแล้ว ${verifiedProviders} คน`
+              : "ระบบยืนยันตัวตน"}
+          </span>
         </span>
       </div>
 
