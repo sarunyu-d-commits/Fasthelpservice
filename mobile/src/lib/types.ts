@@ -54,6 +54,7 @@ export interface Booking {
   address: string;
   notes: string | null;
   price: number;
+  quantity: number;
   payment_status: PaymentStatus;
   payment_method: string;
   latitude: number | null;

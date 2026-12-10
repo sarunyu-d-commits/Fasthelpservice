@@ -240,6 +240,86 @@ export default function BookingDetailScreen() {
         </View>
       </Card>
 
+      {booking.status === "completed" ? (
+        <Card style={styles.gap}>
+          <View style={styles.summaryHeader}>
+            <View style={styles.summaryCheck}>
+              <Text style={styles.summaryCheckText}>✓</Text>
+            </View>
+            <View style={styles.summaryHeading}>
+              <Text style={styles.summaryTitle}>สรุปการใช้บริการ</Text>
+              <Text style={styles.summaryNote}>
+                งานเสร็จสิ้นแล้ว ขอบคุณที่ใช้บริการ FastHelp
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.summaryList}>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>บริการ</Text>
+              <Text style={styles.summaryValue} numberOfLines={2}>
+                {booking.service?.icon ? `${booking.service.icon} ` : ""}
+                {booking.service?.name ?? "บริการ"}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>ผู้ให้บริการ</Text>
+              <Text style={styles.summaryValue} numberOfLines={2}>
+                {personName(booking.provider, "ผู้ให้บริการ (ไม่ระบุชื่อ)")}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>วันนัดหมาย</Text>
+              <Text style={styles.summaryValue}>
+                {formatDateTime(booking.scheduled_at)}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>จำนวน</Text>
+              <Text style={styles.summaryValue}>
+                {booking.quantity} {booking.service?.unit ?? "รายการ"}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>เลขที่งาน</Text>
+              <Text style={styles.summaryCode}>
+                #{booking.id.slice(0, 8).toUpperCase()}
+              </Text>
+            </View>
+            <View style={[styles.summaryRow, styles.summaryTotalRow]}>
+              <Text style={styles.summaryLabel}>ยอดชำระ</Text>
+              <View style={styles.summaryAmount}>
+                <Text style={styles.summaryPrice}>
+                  {formatTHB(booking.price)}
+                </Text>
+                <PaymentBadge status={booking.payment_status} />
+              </View>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>รีวิว</Text>
+              <Text
+                style={[
+                  styles.summaryValue,
+                  booking.review ? styles.summaryReviewed : styles.summaryMuted,
+                ]}
+              >
+                {booking.review
+                  ? `★ ให้คะแนนแล้ว ${booking.review.rating}/5`
+                  : "ยังไม่ได้รีวิว"}
+              </Text>
+            </View>
+          </View>
+
+          {booking.service?.slug ? (
+            <Button
+              title="จองบริการนี้อีกครั้ง"
+              variant="secondary"
+              onPress={() => router.push(`/services/${booking.service!.slug}`)}
+            />
+          ) : null}
+        </Card>
+      ) : null}
+
       {bookingLocation ? (
         <View style={styles.gap}>
           <BookingLocationCard
@@ -669,6 +749,89 @@ const styles = StyleSheet.create({
   },
   timelineHint: {
     fontSize: 11,
+    color: colors.slate400,
+  },
+  summaryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  summaryCheck: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    backgroundColor: colors.emerald100,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  summaryCheckText: {
+    fontSize: 18,
+    fontWeight: font.bold,
+    color: colors.emerald700,
+  },
+  summaryHeading: {
+    flex: 1,
+    gap: 2,
+  },
+  summaryTitle: {
+    fontSize: 17,
+    fontWeight: font.extrabold,
+    letterSpacing: -0.2,
+    color: colors.ink,
+  },
+  summaryNote: {
+    fontSize: 11,
+    color: colors.slate500,
+  },
+  summaryList: {
+    marginTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.emerald100,
+    paddingTop: spacing.md,
+    gap: spacing.sm,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
+  summaryLabel: {
+    fontSize: 12,
+    color: colors.slate500,
+  },
+  summaryValue: {
+    flex: 1,
+    textAlign: "right",
+    fontSize: 14,
+    fontWeight: font.medium,
+    color: colors.slate900,
+  },
+  summaryCode: {
+    fontSize: 12,
+    fontWeight: font.medium,
+    color: colors.slate600,
+  },
+  summaryTotalRow: {
+    alignItems: "center",
+    borderTopWidth: 1,
+    borderTopColor: colors.emerald100,
+    paddingTop: spacing.sm,
+  },
+  summaryAmount: {
+    alignItems: "flex-end",
+    gap: 4,
+  },
+  summaryPrice: {
+    fontSize: 20,
+    fontWeight: font.extrabold,
+    color: colors.emerald700,
+  },
+  summaryReviewed: {
+    color: colors.amber700,
+    fontWeight: font.semibold,
+  },
+  summaryMuted: {
     color: colors.slate400,
   },
 });

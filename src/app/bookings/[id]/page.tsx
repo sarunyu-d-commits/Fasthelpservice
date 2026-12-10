@@ -183,6 +183,102 @@ export default async function BookingDetailPage({
             </dl>
           </div>
 
+          {booking.status === "completed" ? (
+            <div className="rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-white to-white p-5 shadow-card">
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700">
+                  <CheckIcon className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-display text-lg font-bold text-ink">
+                    สรุปการใช้บริการ
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    งานเสร็จสิ้นแล้ว ขอบคุณที่ใช้บริการ FastHelp
+                  </p>
+                </div>
+              </div>
+
+              <dl className="mt-4 space-y-2.5 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-slate-500">บริการ</dt>
+                  <dd className="text-right font-medium text-slate-900">
+                    {booking.service?.icon ? `${booking.service.icon} ` : ""}
+                    {booking.service?.name ?? "บริการ"}
+                  </dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-slate-500">ผู้ให้บริการ</dt>
+                  <dd className="text-right font-medium text-slate-900">
+                    {personName(booking.provider, "ผู้ให้บริการ (ไม่ระบุชื่อ)")}
+                  </dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-slate-500">วันนัดหมาย</dt>
+                  <dd className="text-right font-medium text-slate-900">
+                    {formatDateTime(booking.scheduled_at)}
+                  </dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-slate-500">จำนวน</dt>
+                  <dd className="text-right font-medium text-slate-900">
+                    {booking.quantity} {booking.service?.unit ?? "รายการ"}
+                  </dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-slate-500">เลขที่งาน</dt>
+                  <dd className="text-right font-mono text-xs font-medium text-slate-600">
+                    #{booking.id.slice(0, 8).toUpperCase()}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-emerald-100 pt-2.5">
+                  <dt className="text-slate-500">ยอดชำระ</dt>
+                  <dd className="flex items-center gap-2">
+                    <span className="font-display text-lg font-bold text-emerald-700">
+                      {formatTHB(booking.price)}
+                    </span>
+                    <PaymentBadge status={booking.payment_status} />
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-slate-500">รีวิว</dt>
+                  <dd className="text-right">
+                    {booking.review ? (
+                      <span className="inline-flex items-center gap-1 text-amber-600">
+                        <StarIcon className="size-4 fill-current" />
+                        <span className="font-semibold">
+                          ให้คะแนนแล้ว {booking.review.rating}/5
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">ยังไม่ได้รีวิว</span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {canReview ? (
+                  <Link
+                    href={`/bookings/${booking.id}#review`}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
+                  >
+                    <StarIcon className="size-4" />
+                    ให้คะแนนช่าง
+                  </Link>
+                ) : null}
+                {booking.service?.slug ? (
+                  <Link
+                    href={`/services/${booking.service.slug}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                  >
+                    จองบริการนี้อีกครั้ง
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
           {bookingLocation ? (
             <div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card">
               <h2 className="font-display text-lg font-bold text-ink">
