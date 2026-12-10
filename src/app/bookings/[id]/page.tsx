@@ -14,6 +14,7 @@ import {
   UserIcon,
 } from "@/components/icons";
 import { Alert } from "@/components/form";
+import { LiveRefresh } from "@/components/live-refresh";
 import { PromptPayQR } from "@/components/promptpay-qr";
 import { ReviewForm } from "@/components/review-form";
 import { PaymentBadge, StatusBadge } from "@/components/ui";
@@ -99,6 +100,14 @@ export default async function BookingDetailPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      <LiveRefresh
+        table="bookings"
+        filter={`id=eq.${booking.id}`}
+        intervalMs={4_000}
+        enabled={
+          booking.status !== "completed" && booking.status !== "cancelled"
+        }
+      />
       <Link
         href="/bookings"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-800"

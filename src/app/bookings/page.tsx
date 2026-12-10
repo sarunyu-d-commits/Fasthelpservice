@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarIcon, MapPinIcon, PlusIcon } from "@/components/icons";
+import { LiveRefresh } from "@/components/live-refresh";
 import { EmptyState, PaymentBadge, StatusBadge } from "@/components/ui";
 import {
   getCustomerBookings,
@@ -27,6 +28,11 @@ export default async function BookingsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      <LiveRefresh
+        table="bookings"
+        filter={`customer_id=eq.${user.id}`}
+        intervalMs={5_000}
+      />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">

@@ -733,10 +733,29 @@ exception
 end;
 $$;
 
+-- สถานะการจองและรีวิวต้องอัปเดตที่หน้าลูกค้า/ช่างทันที
+do $$
+begin
+  alter publication supabase_realtime add table public.bookings;
+exception
+  when duplicate_object then null;
+end;
+$$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.reviews;
+exception
+  when duplicate_object then null;
+end;
+$$;
+
 -- UPDATE/DELETE บนตารางที่มี RLS จะไม่ส่ง event ถ้า replica identity เป็น default
 -- (Realtime ต้องใช้ OLD row ในการเช็ค select policy) → ต้องเป็น FULL
 alter table public.booking_reads replica identity full;
 alter table public.messages replica identity full;
+alter table public.bookings replica identity full;
+alter table public.reviews replica identity full;
 alter table public.provider_locations replica identity full;
 
 -- ---------------------------------------------------------------------------

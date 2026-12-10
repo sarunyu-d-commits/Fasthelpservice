@@ -11,8 +11,8 @@ export function useAsyncData<T>(loader: () => Promise<T>) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const reload = useCallback(async () => {
-    setLoading(true);
+  const reload = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) setLoading(true);
     setError(null);
     try {
       const result = await loaderRef.current();
@@ -20,9 +20,14 @@ export function useAsyncData<T>(loader: () => Promise<T>) {
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setLoading(false);
+      if (!options?.silent) setLoading(false);
     }
   }, []);
+
+  // ใช้กับ realtime/polling: อัปเดตข้อมูลเบื้องหลังโดยไม่ให้จอกระพริบ
+  const refresh = useCallback(() => {
+    void reload({ silent: true });
+  }, [reload]);
 
   useFocusEffect(
     useCallback(() => {
@@ -30,5 +35,5 @@ export function useAsyncData<T>(loader: () => Promise<T>) {
     }, [reload]),
   );
 
-  return { data, loading, error, reload };
+  return { data, loading, error, reload, refresh };
 }

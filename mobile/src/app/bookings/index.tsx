@@ -14,13 +14,14 @@ import {
 import { fetchCustomerBookings, fetchUnreadCounts } from "@/lib/api";
 import { formatDateTime, formatTHB, personName } from "@/lib/format";
 import { useAsyncData } from "@/lib/use-async-data";
+import { useLiveRefresh } from "@/lib/use-live-refresh";
 import { useAuth } from "@/providers/auth";
 import { colors, font, radius, shadow, spacing } from "@/theme";
 
 export default function BookingsScreen() {
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
-  const { data, loading, error, reload } = useAsyncData(async () => {
+  const { data, loading, error, reload, refresh } = useAsyncData(async () => {
     if (!user) return { bookings: [], unread: {} as Record<string, number> };
     const bookings = await fetchCustomerBookings(user.id);
     const unread = await fetchUnreadCounts(
@@ -28,6 +29,12 @@ export default function BookingsScreen() {
       user.id,
     );
     return { bookings, unread };
+  });
+
+  useLiveRefresh("bookings", refresh, {
+    filter: user ? `customer_id=eq.${user.id}` : undefined,
+    intervalMs: 5_000,
+    enabled: Boolean(user),
   });
 
   if (authLoading) return <LoadingView />;

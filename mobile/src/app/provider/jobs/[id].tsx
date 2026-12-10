@@ -23,6 +23,7 @@ import {
 import { formatDateTime, formatTHB, personName } from "@/lib/format";
 import { isValidCoordinate } from "@/lib/location";
 import { useAsyncData } from "@/lib/use-async-data";
+import { useLiveRefresh } from "@/lib/use-live-refresh";
 import { useAuth } from "@/providers/auth";
 import { colors, font, radius, spacing } from "@/theme";
 
@@ -35,7 +36,7 @@ export default function ProviderJobScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const { data, loading, error, reload } = useAsyncData(async () => {
+  const { data, loading, error, reload, refresh } = useAsyncData(async () => {
     if (!user) return null;
     const booking = await fetchBookingById(id);
     if (!booking) return null;
@@ -44,6 +45,21 @@ export default function ProviderJobScreen() {
       fetchBookingReads(id),
     ]);
     return { booking, messages, reads };
+  });
+
+  useLiveRefresh("bookings", refresh, {
+    filter: id ? `id=eq.${id}` : undefined,
+    intervalMs: 5_000,
+    enabled:
+      Boolean(id) &&
+      data?.booking.status !== "completed" &&
+      data?.booking.status !== "cancelled",
+  });
+
+  useLiveRefresh("reviews", refresh, {
+    filter: id ? `booking_id=eq.${id}` : undefined,
+    intervalMs: 10_000,
+    enabled: Boolean(id) && data?.booking.status === "completed",
   });
 
   if (authLoading) return <LoadingView />;

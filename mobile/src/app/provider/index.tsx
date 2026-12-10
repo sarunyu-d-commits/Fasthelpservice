@@ -22,6 +22,7 @@ import {
 } from "@/lib/api";
 import { formatDate, formatDateTime, formatTHB, personName } from "@/lib/format";
 import { useAsyncData } from "@/lib/use-async-data";
+import { useLiveRefresh } from "@/lib/use-live-refresh";
 import { useAuth } from "@/providers/auth";
 import { colors, font, radius, shadow, spacing } from "@/theme";
 
@@ -36,7 +37,7 @@ export default function ProviderDashboardScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const { data, loading, error, reload } = useAsyncData(async () => {
+  const { data, loading, error, reload, refresh } = useAsyncData(async () => {
     if (!user) return null;
     const [openJobs, myJobs, provider, serviceIds, reviews] = await Promise.all([
       fetchOpenJobs(user.id),
@@ -50,6 +51,11 @@ export default function ProviderDashboardScreen() {
       user.id,
     );
     return { openJobs, myJobs, provider, serviceIds, unread, reviews };
+  });
+
+  useLiveRefresh("bookings", refresh, {
+    intervalMs: 5_000,
+    enabled: Boolean(user) && profile?.role === "provider",
   });
 
   if (authLoading) return <LoadingView />;

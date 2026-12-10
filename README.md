@@ -43,6 +43,9 @@ NEXT_PUBLIC_PROMPTPAY_NAME=FastHelp
 2. เปิด **SQL Editor** แล้วรันไฟล์ [`supabase/schema.sql`](supabase/schema.sql) ทั้งไฟล์
    - สร้างตาราง, RLS policies, triggers, realtime และข้อมูลบริการเริ่มต้น
    - หากเคยรันไปแล้ว ให้รันซ้ำเพื่ออัปเดต policy/trigger ล่าสุด
+   - โปรเจกต์เดิมที่ต้องการให้สถานะงานอัปเดตทันที ให้รัน
+     [`supabase/ENABLE_BOOKINGS_REALTIME.sql`](supabase/ENABLE_BOOKINGS_REALTIME.sql) เพิ่ม
+     (ไม่รันก็ยังใช้งานได้ เพราะหน้าเว็บ/แอปมี polling สำรองทุกไม่กี่วินาที)
 3. ไปที่ **Project Settings → API** คัดลอก `Project URL` และ `anon public key` ใส่ `.env.local`
 4. **Authentication → Providers → Email** — โปรเจกต์นี้ปิด "Confirm email"
    (`mailer_autoconfirm = true`) เพื่อให้สมัครแล้วเข้าใช้งานได้ทันทีโดยไม่ต้องรออีเมล

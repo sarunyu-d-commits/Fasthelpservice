@@ -5,6 +5,7 @@ import { updateBookingStatus } from "@/app/actions/bookings";
 import { BookingMap } from "@/components/booking-map";
 import { Alert } from "@/components/form";
 import { ChatBox } from "@/components/chat-box";
+import { LiveRefresh } from "@/components/live-refresh";
 import {
   ArrowLeftIcon,
   CalendarIcon,
@@ -69,6 +70,20 @@ export default async function ProviderJobPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      <LiveRefresh
+        table="bookings"
+        filter={`id=eq.${booking.id}`}
+        intervalMs={5_000}
+        enabled={
+          booking.status !== "completed" && booking.status !== "cancelled"
+        }
+      />
+      <LiveRefresh
+        table="reviews"
+        filter={`booking_id=eq.${booking.id}`}
+        intervalMs={10_000}
+        enabled={booking.status === "completed"}
+      />
       <Link
         href="/provider"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-800"

@@ -11,6 +11,7 @@ import {
   UserIcon,
 } from "@/components/icons";
 import { Alert } from "@/components/form";
+import { LiveRefresh } from "@/components/live-refresh";
 import { ReviewList } from "@/components/review-list";
 import { EmptyState, PaymentBadge, StatusBadge } from "@/components/ui";
 import {
@@ -99,6 +100,7 @@ export default async function ProviderDashboardPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      <LiveRefresh table="bookings" intervalMs={5_000} />
       {errorMessage ? (
         <div className="mb-4">
           <Alert>{errorMessage}</Alert>
