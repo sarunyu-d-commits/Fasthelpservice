@@ -16,15 +16,23 @@ import {
   PageHeader,
   Screen,
 } from "@/components/ui";
-import { fetchServices } from "@/lib/api";
+import { fetchServiceRatings, fetchServices } from "@/lib/api";
 import { useAsyncData } from "@/lib/use-async-data";
 import { colors, font, radius, shadow, spacing } from "@/theme";
 
 export default function ServicesScreen() {
-  const { data: services, loading, error, reload } = useAsyncData(fetchServices);
+  const { data, loading, error, reload } = useAsyncData(async () => {
+    const [services, ratings] = await Promise.all([
+      fetchServices(),
+      fetchServiceRatings(),
+    ]);
+    return { services, ratings };
+  });
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | undefined>();
 
+  const services = data?.services;
+  const ratings = useMemo(() => data?.ratings ?? {}, [data?.ratings]);
   const list = useMemo(() => services ?? [], [services]);
   const categories = useMemo(
     () => Array.from(new Set(list.map((service) => service.category))),
@@ -130,7 +138,11 @@ export default function ServicesScreen() {
       ) : (
         <View style={styles.list}>
           {filtered.map((service) => (
-            <ServiceCard key={service.id} service={service} />
+            <ServiceCard
+              key={service.id}
+              service={service}
+              rating={ratings[service.id] ?? null}
+            />
           ))}
         </View>
       )}
