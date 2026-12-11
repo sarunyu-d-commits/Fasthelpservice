@@ -1,13 +1,15 @@
--- FastHelp: รีเซ็ตรหัสผ่านบัญชีแอดมินให้ใช้งานได้ทันที
+-- FastHelp: ตั้งรหัสผ่านบัญชีแอดมินเป็นรหัสที่กำหนด (สำหรับเดโม)
 -- วิธีรัน: Supabase Dashboard -> SQL Editor -> วางทั้งไฟล์ -> Run
 --
--- ผลลัพธ์: ตาราง _admin_reset_result ด้านล่างจะมีอีเมลและ "รหัสผ่านใหม่"
--- ให้คัดลอกรหัสจากช่อง new_password ไปใช้ login
+-- บัญชี: admin.demo@example.com
+-- รหัสผ่าน: Fh!Admin2026K9p
 --
--- หมายเหตุ:
--- - สคริปต์สร้างรหัสผ่านสุ่มใหม่ทุกครั้งที่รัน รหัสเดิมจะใช้ไม่ได้ทันที
+-- ผลลัพธ์: ตาราง _admin_reset_result ด้านล่างจะมีอีเมลและรหัสผ่านที่ตั้งให้
+--
+-- คำเตือนความปลอดภัย:
+-- - นี่เป็นรหัสสำหรับบัญชีเดโมเท่านั้น ควรเปลี่ยนก่อนใช้งานจริง
+-- - หลังรันแล้ว รหัสเดิมทั้งหมดจะใช้ไม่ได้ทันที
 -- - ซ่อม identity/อีเมลยืนยัน และตั้ง role = admin ให้ด้วย
--- - ไม่เก็บรหัสผ่านจริงไว้ในไฟล์นี้
 
 create extension if not exists pgcrypto;
 
@@ -21,12 +23,11 @@ do $$
 declare
   v_email text := 'admin.demo@example.com';
   v_admin_id uuid;
-  v_password text;
+  v_password text := 'Fh!Admin2026K9p';
 begin
   select id into v_admin_id from auth.users where email = v_email limit 1;
 
   if v_admin_id is null then
-    v_password := 'Fh!' || translate(encode(gen_random_bytes(18), 'base64'), '/+=', 'xyz');
 
     insert into auth.users (
       instance_id, id, aud, role, email, encrypted_password,
@@ -47,7 +48,6 @@ begin
 
     raise notice 'สร้างบัญชี admin ใหม่: %', v_email;
   else
-    v_password := 'Fh!' || translate(encode(gen_random_bytes(18), 'base64'), '/+=', 'xyz');
 
     update auth.users
     set encrypted_password = crypt(v_password, gen_salt('bf')),
