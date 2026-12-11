@@ -15,6 +15,7 @@ import { ServiceIcon } from "@/components/service-icon";
 import {
   acceptBooking,
   fetchOpenJobs,
+  fetchMyProviderVerification,
   fetchProviderJobs,
   fetchProviderProfile,
   fetchProviderReviews,
@@ -41,18 +42,28 @@ export default function ProviderDashboardScreen() {
 
   const { data, loading, error, reload, refresh } = useAsyncData(async () => {
     if (!user) return null;
-    const [openJobs, myJobs, provider, serviceIds, reviews] = await Promise.all([
-      fetchOpenJobs(user.id),
-      fetchProviderJobs(user.id),
-      fetchProviderProfile(user.id),
-      fetchProviderServiceIds(user.id),
-      fetchProviderReviews(user.id),
-    ]);
+    const [openJobs, myJobs, provider, serviceIds, reviews, verification] =
+      await Promise.all([
+        fetchOpenJobs(user.id),
+        fetchProviderJobs(user.id),
+        fetchProviderProfile(user.id),
+        fetchProviderServiceIds(user.id),
+        fetchProviderReviews(user.id),
+        fetchMyProviderVerification(user.id),
+      ]);
     const unread = await fetchUnreadCounts(
       myJobs.map((job) => job.id),
       user.id,
     );
-    return { openJobs, myJobs, provider, serviceIds, unread, reviews };
+    return {
+      openJobs,
+      myJobs,
+      provider,
+      serviceIds,
+      unread,
+      reviews,
+      verification,
+    };
   });
 
   useLiveRefresh("bookings", refresh, {
@@ -69,7 +80,8 @@ export default function ProviderDashboardScreen() {
   if (profile?.role !== "provider") return <Redirect href="/bookings" />;
   if (loading || !data) return <LoadingView />;
 
-  const { openJobs, myJobs, provider, serviceIds, unread, reviews } = data;
+  const { openJobs, myJobs, provider, serviceIds, unread, reviews, verification } =
+    data;
   const activeJobs = myJobs.filter(
     (job) => job.status === "accepted" || job.status === "in_progress",
   );
@@ -161,6 +173,42 @@ export default function ProviderDashboardScreen() {
           </View>
         </View>
       </View>
+
+      <Pressable
+        onPress={() => router.push("/provider/profile")}
+        style={({ pressed }) => [
+          styles.verificationCard,
+          provider?.is_verified
+            ? styles.verificationCardDone
+            : styles.verificationCardPending,
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={styles.verificationLeft}>
+          <Text style={styles.verificationIcon}>
+            {provider?.is_verified
+              ? "✅"
+              : verification?.status === "pending"
+                ? "⏳"
+                : verification?.status === "rejected"
+                  ? "⚠️"
+                  : "🛡️"}
+          </Text>
+          <View style={styles.verificationBody}>
+            <Text style={styles.verificationTitle}>การยืนยันตัวตน</Text>
+            <Text style={styles.verificationText}>
+              {provider?.is_verified
+                ? "ยืนยันตัวตนแล้ว — ลูกค้าเห็นป้ายยืนยันบนโปรไฟล์ของคุณ"
+                : verification?.status === "pending"
+                  ? "ส่งคำขอแล้ว กำลังรอแอดมินตรวจสอบเอกสาร"
+                  : verification?.status === "rejected"
+                    ? "คำขอยังไม่ผ่าน กรุณาแก้ไขและส่งใหม่"
+                    : "ยังไม่ได้ยืนยันตัวตน — แตะเพื่อยืนยันและเพิ่มความน่าเชื่อถือ"}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.verificationChevron}>›</Text>
+      </Pressable>
 
       <View style={styles.earningsCard}>
         <View style={styles.earningsHeader}>
@@ -600,6 +648,52 @@ const styles = StyleSheet.create({
     backgroundColor: colors.emerald50,
     padding: spacing.lg,
     ...shadow.card,
+  },
+  verificationCard: {
+    marginTop: spacing.lg,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    padding: spacing.md,
+    ...shadow.card,
+  },
+  verificationCardDone: {
+    borderColor: colors.emerald200,
+    backgroundColor: colors.emerald50,
+  },
+  verificationCardPending: {
+    borderColor: colors.blue100,
+    backgroundColor: colors.blue50,
+  },
+  verificationLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  verificationIcon: {
+    fontSize: 20,
+  },
+  verificationBody: {
+    flex: 1,
+    gap: 2,
+  },
+  verificationTitle: {
+    fontSize: 13,
+    fontWeight: font.semibold,
+    color: colors.ink,
+  },
+  verificationText: {
+    fontSize: 11,
+    lineHeight: 16,
+    color: colors.slate500,
+  },
+  verificationChevron: {
+    fontSize: 22,
+    color: colors.slate400,
   },
   earningsHeader: {
     flexDirection: "row",

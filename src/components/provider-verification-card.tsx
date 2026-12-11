@@ -111,7 +111,10 @@ export function ProviderVerificationCard({
   }
 
   return (
-    <div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card">
+    <div
+      id="verification"
+      className="scroll-mt-24 rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card"
+    >
       <div className="flex items-start gap-3">
         <span
           className={`grid size-11 shrink-0 place-items-center rounded-2xl ${

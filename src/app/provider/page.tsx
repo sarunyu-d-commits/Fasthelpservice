@@ -3,10 +3,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { acceptBooking } from "@/app/actions/bookings";
 import {
+  BadgeCheckIcon,
   CalendarIcon,
   CheckIcon,
   ChevronRightIcon,
+  ClockIcon,
   MapPinIcon,
+  ShieldIcon,
   StarIcon,
   UserIcon,
 } from "@/components/icons";
@@ -17,6 +20,7 @@ import { ServiceIcon } from "@/components/service-icon";
 import { EmptyState, PaymentBadge, StatusBadge } from "@/components/ui";
 import {
   getOpenBookings,
+  getMyProviderVerification,
   getProfile,
   getProviderJobs,
   getProviderProfile,
@@ -56,7 +60,7 @@ export default async function ProviderDashboardPage({
   if (!user) redirect("/login?next=/provider");
 
   // ทุก query รันพร้อมกัน รวม profile ที่ใช้เช็ค role ด้วย
-  const [profile, openJobs, myJobs, provider, serviceIds, unread, reviews] =
+  const [profile, openJobs, myJobs, provider, serviceIds, unread, reviews, verification] =
     await Promise.all([
       getProfile(user.id),
       getOpenBookings(user.id),
@@ -65,6 +69,7 @@ export default async function ProviderDashboardPage({
       getProviderServiceIds(user.id),
       getUnreadCountsForUser(user.id),
       getReviewsForProviders([user.id]),
+      getMyProviderVerification(user.id),
     ]);
   if (profile?.role !== "provider") redirect("/bookings");
 
@@ -177,6 +182,53 @@ export default async function ProviderDashboardPage({
           </Alert>
         </div>
       ) : null}
+
+      <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200/70 bg-white p-4 shadow-card">
+        <div className="flex items-center gap-3">
+          <span
+            className={`grid size-11 shrink-0 place-items-center rounded-2xl ${
+              provider?.is_verified
+                ? "bg-emerald-50 text-emerald-600"
+                : verification?.status === "pending"
+                  ? "bg-amber-50 text-amber-600"
+                  : verification?.status === "rejected"
+                    ? "bg-rose-50 text-rose-600"
+                    : "bg-blue-50 text-blue-600"
+            }`}
+          >
+            {provider?.is_verified ? (
+              <BadgeCheckIcon className="size-5" />
+            ) : verification?.status === "pending" ? (
+              <ClockIcon className="size-5" />
+            ) : (
+              <ShieldIcon className="size-5" />
+            )}
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">การยืนยันตัวตน</p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {provider?.is_verified
+                ? "ยืนยันตัวตนแล้ว — ลูกค้าเห็นป้ายยืนยันบนโปรไฟล์ของคุณ"
+                : verification?.status === "pending"
+                  ? "ส่งคำขอแล้ว กำลังรอแอดมินตรวจสอบเอกสาร"
+                  : verification?.status === "rejected"
+                    ? "คำขอยังไม่ผ่าน กรุณาแก้ไขและส่งใหม่"
+                    : "ยังไม่ได้ยืนยันตัวตน — ยืนยันเพื่อเพิ่มความน่าเชื่อถือ"}
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/provider/profile#verification"
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-xs font-semibold transition ${
+            provider?.is_verified
+              ? "border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
+              : "bg-blue-600 text-white hover:bg-blue-700"
+          }`}
+        >
+          {provider?.is_verified ? "ดูรายละเอียด" : "ไปยืนยันตัวตน"}
+          <ChevronRightIcon className="size-4" />
+        </Link>
+      </section>
 
       <section className="mt-6 rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-white to-white p-5 shadow-card">
         <div className="flex flex-wrap items-start justify-between gap-3">
