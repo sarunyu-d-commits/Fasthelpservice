@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarIcon, MapPinIcon, PlusIcon } from "@/components/icons";
 import { LiveRefresh } from "@/components/live-refresh";
+import { ServiceIcon } from "@/components/service-icon";
 import { EmptyState, PaymentBadge, StatusBadge } from "@/components/ui";
 import {
   getCustomerBookings,
@@ -83,8 +84,8 @@ export default async function BookingsPage() {
               className="group block rounded-3xl border border-slate-200/70 bg-white p-4 shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_24px_50px_-24px_rgba(37,99,235,0.45)]"
             >
               <div className="flex items-start gap-3">
-                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 text-2xl ring-1 ring-blue-100/70">
-                  {booking.service?.icon ?? "🛠️"}
+                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 p-1.5 ring-1 ring-blue-100/70">
+                  <ServiceIcon slug={booking.service?.slug} className="size-9" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">

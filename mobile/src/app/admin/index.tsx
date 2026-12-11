@@ -18,6 +18,7 @@ import {
   Screen,
   StatusBadge,
 } from "@/components/ui";
+import { ServiceIcon } from "@/components/service-icon";
 import {
   fetchAllProviders,
   fetchAllServices,
@@ -292,9 +293,10 @@ export default function AdminScreen() {
       <Card>
         {services.map((service) => (
           <View key={service.id} style={styles.serviceRow}>
+            <ServiceIcon slug={service.slug} size={22} />
             <View style={styles.serviceBody}>
               <Text style={styles.serviceName} numberOfLines={1}>
-                {service.icon ?? "🛠️"} {service.name}
+                {service.name}
               </Text>
               <Text style={styles.metaSmall} numberOfLines={1}>
                 {service.category} · {formatTHB(service.base_price)} /{" "}
@@ -351,9 +353,9 @@ export default function AdminScreen() {
                 pressed && styles.pressed,
               ]}
             >
+              <ServiceIcon slug={booking.service?.slug} size={22} />
               <View style={styles.bookingBody}>
                 <Text style={styles.bookingTitle} numberOfLines={1}>
-                  {booking.service?.icon ?? "🛠️"}{" "}
                   {booking.service?.name ?? "บริการ"}
                 </Text>
                 <Text style={styles.metaSmall} numberOfLines={1}>

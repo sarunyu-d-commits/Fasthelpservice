@@ -6,6 +6,7 @@ import {
   type BookingFormState,
 } from "@/app/actions/bookings";
 import { formatTHB } from "@/lib/format";
+import { vatRatePercent } from "@/lib/tax";
 import type { Service } from "@/lib/types";
 import { Alert, SubmitButton, inputClass, labelClass } from "./form";
 import { PlusIcon } from "./icons";
@@ -223,6 +224,7 @@ export function BookingForm({
         </div>
         <p className="mt-2 text-xs text-slate-500">
           * ราคาจริงอาจปรับตามหน้างาน โดยช่างจะยืนยันก่อนเริ่มให้บริการ
+          ยอดนี้รวม VAT {vatRatePercent()}% แล้ว
         </p>
       </div>
 

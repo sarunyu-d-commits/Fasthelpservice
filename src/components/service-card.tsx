@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatTHB } from "@/lib/format";
 import type { Service } from "@/lib/types";
 import { ArrowRightIcon, ClockIcon, ShieldIcon, StarIcon } from "./icons";
+import { ServiceIcon } from "./service-icon";
 
 export function ServiceCard({
   service,
@@ -18,8 +19,8 @@ export function ServiceCard({
       <div className="pointer-events-none absolute -right-10 -top-10 size-24 rounded-full bg-blue-50 opacity-0 transition group-hover:opacity-100" />
 
       <div className="flex items-start justify-between gap-3">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 text-3xl ring-1 ring-blue-100/70 transition duration-300 group-hover:scale-105">
-          {service.icon ?? "🛠️"}
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 p-1.5 ring-1 ring-blue-100/70 transition duration-300 group-hover:scale-105">
+          <ServiceIcon slug={service.slug} className="size-11" />
         </span>
         <span className="max-w-[60%] truncate rounded-full bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500 ring-1 ring-slate-100">
           {service.category}

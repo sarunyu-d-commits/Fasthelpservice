@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { setProviderVerified, setServiceActive, reviewProviderVerification } from "@/app/actions/admin";
 import { Alert } from "@/components/form";
 import { BadgeCheckIcon, CheckIcon, ShieldIcon, StarIcon } from "@/components/icons";
+import { ServiceIcon } from "@/components/service-icon";
 import { StatusBadge } from "@/components/ui";
 import {
   getAllProviders,
@@ -272,13 +273,16 @@ export default async function AdminPage({
               key={service.id}
               className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 last:border-b-0"
             >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900">
-                  {service.icon ?? "🛠️"} {service.name}
-                </p>
-                <p className="truncate text-xs text-slate-500">
-                  {service.category} · {formatTHB(service.base_price)} / {service.unit}
-                </p>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <ServiceIcon slug={service.slug} className="size-7 shrink-0" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-900">
+                    {service.name}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">
+                    {service.category} · {formatTHB(service.base_price)} / {service.unit}
+                  </p>
+                </div>
               </div>
               <form action={setServiceActive} className="shrink-0">
                 <input type="hidden" name="service_id" value={service.id} />
@@ -321,8 +325,14 @@ export default async function AdminPage({
                 className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white px-4 py-3 text-sm shadow-card transition hover:border-blue-200"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-slate-900">
-                    {booking.service?.icon ?? "🛠️"} {booking.service?.name ?? "บริการ"}
+                  <p className="flex min-w-0 items-center gap-2 font-medium text-slate-900">
+                    <ServiceIcon
+                      slug={booking.service?.slug}
+                      className="size-5 shrink-0"
+                    />
+                    <span className="truncate">
+                      {booking.service?.name ?? "บริการ"}
+                    </span>
                   </p>
                   <p className="truncate text-xs text-slate-500">
                     {booking.customer?.full_name || "ลูกค้า"} ·{" "}

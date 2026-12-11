@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppReviewForm } from "@/components/app-review-form";
 import { ServiceCard } from "@/components/service-card";
+import { ServiceIcon } from "@/components/service-icon";
 import { Logo } from "@/components/logo";
 import {
   AppPreview,
@@ -87,7 +88,7 @@ export default async function HomePage() {
       const items = services.filter((service) => service.category === name);
       return {
         name,
-        icon: items[0]?.icon ?? "🛠️",
+        slug: items[0]?.slug,
         count: items.length,
         from: Math.min(...items.map((item) => item.base_price)),
       };
@@ -170,7 +171,7 @@ export default async function HomePage() {
                   href={`/services?category=${encodeURIComponent(category.name)}`}
                   className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/70 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-blue-300 hover:text-blue-700"
                 >
-                  <span>{category.icon}</span>
+                  <ServiceIcon slug={category.slug} className="size-4" />
                   {category.name}
                 </Link>
               ))}
@@ -304,8 +305,8 @@ export default async function HomePage() {
               href={`/services?category=${encodeURIComponent(category.name)}`}
               className="group flex flex-col items-center gap-2 rounded-3xl border border-slate-200/70 bg-white px-3 py-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
             >
-              <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 text-2xl transition group-hover:scale-110">
-                {category.icon}
+              <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 p-1.5 transition group-hover:scale-110">
+                <ServiceIcon slug={category.slug} className="size-9" />
               </span>
               <span className="line-clamp-2 text-xs font-semibold text-slate-700">
                 {category.name}

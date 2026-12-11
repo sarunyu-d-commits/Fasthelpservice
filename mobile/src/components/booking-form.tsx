@@ -14,6 +14,7 @@ import {
 
 import { createBooking } from "@/lib/api";
 import { formatDate, formatTHB, formatTime } from "@/lib/format";
+import { vatRatePercent } from "@/lib/tax";
 import type { Service } from "@/lib/types";
 import { colors, font, radius, spacing } from "@/theme";
 import { AlertBox, Button, TextField } from "./ui";
@@ -212,6 +213,7 @@ export function BookingForm({
         </View>
         <Text style={styles.summaryNote}>
           * ราคาจริงอาจปรับตามหน้างาน โดยช่างจะยืนยันก่อนเริ่มให้บริการ
+          ยอดนี้รวม VAT {vatRatePercent()}% แล้ว
         </Text>
       </View>
 

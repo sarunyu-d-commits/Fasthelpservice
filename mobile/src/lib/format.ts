@@ -6,6 +6,16 @@ export function formatTHB(amount: number) {
   }).format(amount);
 }
 
+/** แสดงเงินแบบมีทศนิยม 2 ตำแหน่ง สำหรับยอดภาษี/ยอดก่อน VAT */
+export function formatTHB2(amount: number) {
+  return new Intl.NumberFormat("th-TH", {
+    style: "currency",
+    currency: "THB",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
 const dateFormatter = new Intl.DateTimeFormat("th-TH", {
   dateStyle: "medium",
   timeZone: "Asia/Bangkok",

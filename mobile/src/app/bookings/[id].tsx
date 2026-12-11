@@ -12,7 +12,9 @@ import {
 import { BookingLocationCard } from "@/components/booking-location-card";
 import { ChatBox } from "@/components/chat-box";
 import { PromptPayQR } from "@/components/promptpay-qr";
+import { PriceBreakdown } from "@/components/price-breakdown";
 import { ReviewForm } from "@/components/review-form";
+import { ServiceIcon } from "@/components/service-icon";
 import {
   AlertBox,
   Button,
@@ -31,7 +33,8 @@ import {
   fetchProviderProfile,
   updateBookingStatus,
 } from "@/lib/api";
-import { formatDateTime, formatTHB, personName } from "@/lib/format";
+import { formatDateTime, formatTHB, formatTHB2, personName } from "@/lib/format";
+import { vatBreakdown, vatRatePercent } from "@/lib/tax";
 import { isValidCoordinate } from "@/lib/location";
 import type { BookingStatus } from "@/lib/types";
 import { useAsyncData } from "@/lib/use-async-data";
@@ -109,6 +112,7 @@ export default function BookingDetailScreen() {
   }
 
   const { booking, messages, reads, providerProfile } = data;
+  const priceTax = vatBreakdown(booking.price);
   const bookingLocation =
     booking.latitude !== null &&
     booking.longitude !== null &&
@@ -203,7 +207,7 @@ export default function BookingDetailScreen() {
       <Card>
         <View style={styles.headRow}>
           <View style={styles.iconWrap}>
-            <Text style={styles.icon}>{booking.service?.icon ?? "🛠️"}</Text>
+            <ServiceIcon slug={booking.service?.slug} size={34} />
           </View>
           <View style={styles.headBody}>
             <View style={styles.badgeRow}>
@@ -268,7 +272,6 @@ export default function BookingDetailScreen() {
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>บริการ</Text>
               <Text style={styles.summaryValue} numberOfLines={2}>
-                {booking.service?.icon ? `${booking.service.icon} ` : ""}
                 {booking.service?.name ?? "บริการ"}
               </Text>
             </View>
@@ -296,8 +299,18 @@ export default function BookingDetailScreen() {
                 #{booking.id.slice(0, 8).toUpperCase()}
               </Text>
             </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>ค่าบริการ (ก่อน VAT)</Text>
+              <Text style={styles.summaryValue}>{formatTHB2(priceTax.net)}</Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>
+                ภาษีมูลค่าเพิ่ม {vatRatePercent()}%
+              </Text>
+              <Text style={styles.summaryValue}>{formatTHB2(priceTax.vat)}</Text>
+            </View>
             <View style={[styles.summaryRow, styles.summaryTotalRow]}>
-              <Text style={styles.summaryLabel}>ยอดชำระ</Text>
+              <Text style={styles.summaryLabel}>ยอดชำระ (รวม VAT)</Text>
               <View style={styles.summaryAmount}>
                 <Text style={styles.summaryPrice}>
                   {formatTHB(booking.price)}
@@ -360,6 +373,10 @@ export default function BookingDetailScreen() {
                 สแกน QR ด้านล่างด้วยแอปธนาคารเพื่อชำระเงิน
                 แล้วกดยืนยันการชำระเงิน
               </Text>
+              <View style={styles.vatBox}>
+                <Text style={styles.vatHeading}>รายละเอียดยอดชำระ</Text>
+                <PriceBreakdown total={booking.price} />
+              </View>
               <PromptPayQR
                 amount={booking.price}
                 promptpayId={promptpayId}
@@ -650,6 +667,18 @@ const styles = StyleSheet.create({
   },
   paymentBox: {
     gap: spacing.md,
+  },
+  vatBox: {
+    gap: spacing.sm,
+    borderRadius: radius.lg,
+    backgroundColor: colors.slate50,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  vatHeading: {
+    fontSize: 11,
+    fontWeight: font.semibold,
+    color: colors.slate500,
   },
   note: {
     fontSize: 11,

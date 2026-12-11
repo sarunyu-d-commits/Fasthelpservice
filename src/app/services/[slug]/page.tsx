@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookingForm } from "@/components/booking-form";
 import { ReviewList } from "@/components/review-list";
+import { ServiceIcon } from "@/components/service-icon";
 import {
   ArrowLeftIcon,
   BadgeCheckIcon,
@@ -105,8 +106,8 @@ export default async function ServiceDetailPage({
           <div className="pointer-events-none absolute -bottom-20 -left-12 size-48 rounded-full bg-sky-100/60 blur-3xl" />
 
           <div className="relative flex flex-col items-start gap-5 sm:flex-row">
-            <span className="grid size-20 shrink-0 place-items-center rounded-3xl bg-gradient-to-br from-blue-50 to-sky-50 text-5xl ring-1 ring-blue-100/70">
-              {service.icon ?? "🛠️"}
+            <span className="grid size-20 shrink-0 place-items-center rounded-3xl bg-gradient-to-br from-blue-50 to-sky-50 p-2.5 ring-1 ring-blue-100/70">
+              <ServiceIcon slug={service.slug} className="size-14" />
             </span>
             <div>
               <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">

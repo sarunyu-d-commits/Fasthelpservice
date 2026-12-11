@@ -16,7 +16,9 @@ import {
 import { Alert } from "@/components/form";
 import { LiveRefresh } from "@/components/live-refresh";
 import { PromptPayQR } from "@/components/promptpay-qr";
+import { PriceBreakdown } from "@/components/price-breakdown";
 import { ReviewForm } from "@/components/review-form";
+import { ServiceIcon } from "@/components/service-icon";
 import { PaymentBadge, StatusBadge } from "@/components/ui";
 import { ProviderTracking } from "@/components/provider-tracking";
 import {
@@ -26,7 +28,8 @@ import {
   getProviderProfile,
   getSessionUser,
 } from "@/lib/data";
-import { formatDateTime, formatTHB, personName } from "@/lib/format";
+import { formatDateTime, formatTHB, formatTHB2, personName } from "@/lib/format";
+import { vatBreakdown, vatRatePercent } from "@/lib/tax";
 import { isValidCoordinate } from "@/lib/location";
 import type { BookingStatus } from "@/lib/types";
 
@@ -97,6 +100,7 @@ export default async function BookingDetailPage({
   const canCancel =
     booking.status === "pending" || booking.status === "accepted";
   const canReview = booking.status === "completed" && !booking.review;
+  const priceTax = vatBreakdown(booking.price);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -130,8 +134,8 @@ export default async function BookingDetailPage({
         <div className="space-y-4">
           <div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card">
             <div className="flex items-start gap-4">
-              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 text-3xl ring-1 ring-blue-100/70">
-                {booking.service?.icon ?? "🛠️"}
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 p-2 ring-1 ring-blue-100/70">
+                <ServiceIcon slug={booking.service?.slug} className="size-10" />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -211,8 +215,13 @@ export default async function BookingDetailPage({
               <dl className="mt-4 space-y-2.5 text-sm">
                 <div className="flex items-start justify-between gap-3">
                   <dt className="text-slate-500">บริการ</dt>
-                  <dd className="text-right font-medium text-slate-900">
-                    {booking.service?.icon ? `${booking.service.icon} ` : ""}
+                  <dd className="flex items-center justify-end gap-1.5 text-right font-medium text-slate-900">
+                    {booking.service?.slug ? (
+                      <ServiceIcon
+                        slug={booking.service.slug}
+                        className="size-5 shrink-0"
+                      />
+                    ) : null}
                     {booking.service?.name ?? "บริการ"}
                   </dd>
                 </div>
@@ -241,7 +250,21 @@ export default async function BookingDetailPage({
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-emerald-100 pt-2.5">
-                  <dt className="text-slate-500">ยอดชำระ</dt>
+                  <dt className="text-slate-500">ค่าบริการ (ก่อน VAT)</dt>
+                  <dd className="text-right font-medium text-slate-700">
+                    {formatTHB2(priceTax.net)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-slate-500">
+                    ภาษีมูลค่าเพิ่ม {vatRatePercent()}%
+                  </dt>
+                  <dd className="text-right font-medium text-slate-700">
+                    {formatTHB2(priceTax.vat)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-emerald-100 pt-2.5">
+                  <dt className="text-slate-500">ยอดชำระ (รวม VAT)</dt>
                   <dd className="flex items-center gap-2">
                     <span className="font-display text-lg font-bold text-emerald-700">
                       {formatTHB(booking.price)}
@@ -342,6 +365,12 @@ export default async function BookingDetailPage({
                   สแกน QR ด้านล่างด้วยแอปธนาคารเพื่อชำระเงิน
                   แล้วกดยืนยันการชำระเงิน
                 </p>
+                <div className="rounded-2xl bg-slate-50 px-4 py-3">
+                  <p className="mb-2 text-xs font-semibold text-slate-500">
+                    รายละเอียดยอดชำระ
+                  </p>
+                  <PriceBreakdown total={booking.price} />
+                </div>
                 <PromptPayQR
                   amount={booking.price}
                   promptpayId={promptpayId}

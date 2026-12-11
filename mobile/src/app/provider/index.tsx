@@ -11,6 +11,7 @@ import {
   Screen,
   StatusBadge,
 } from "@/components/ui";
+import { ServiceIcon } from "@/components/service-icon";
 import {
   acceptBooking,
   fetchOpenJobs,
@@ -20,7 +21,8 @@ import {
   fetchProviderServiceIds,
   fetchUnreadCounts,
 } from "@/lib/api";
-import { formatDate, formatDateTime, formatTHB, personName } from "@/lib/format";
+import { formatDate, formatDateTime, formatTHB, formatTHB2, personName } from "@/lib/format";
+import { vatBreakdown, vatRatePercent } from "@/lib/tax";
 import { useAsyncData } from "@/lib/use-async-data";
 import { useLiveRefresh } from "@/lib/use-live-refresh";
 import { useAuth } from "@/providers/auth";
@@ -171,6 +173,11 @@ export default function ProviderDashboardScreen() {
           <Text style={styles.earningsBadge}>รายรับรวม</Text>
         </View>
         <Text style={styles.earningsTotal}>{formatTHB(totalEarnings)}</Text>
+        <Text style={styles.earningsTax}>
+          รวม VAT {vatRatePercent()}% · ก่อน VAT{" "}
+          {formatTHB2(vatBreakdown(totalEarnings).net)} · VAT{" "}
+          {formatTHB2(vatBreakdown(totalEarnings).vat)}
+        </Text>
         <View style={styles.earningsRow}>
           <View style={styles.earningsItem}>
             <Text style={styles.earningsLabel}>เดือนนี้</Text>
@@ -224,7 +231,7 @@ export default function ProviderDashboardScreen() {
             <View key={job.id} style={styles.jobCard}>
               <View style={styles.jobHeader}>
                 <View style={styles.iconWrap}>
-                  <Text style={styles.icon}>{job.service?.icon ?? "🛠️"}</Text>
+                  <ServiceIcon slug={job.service?.slug} size={30} />
                 </View>
                 <View style={styles.jobBody}>
                   <Text style={styles.jobTitle}>
@@ -265,7 +272,7 @@ export default function ProviderDashboardScreen() {
               style={({ pressed }) => [styles.myJobCard, pressed && styles.pressed]}
             >
               <View style={styles.iconWrapSmall}>
-                <Text style={styles.iconSmall}>{job.service?.icon ?? "🛠️"}</Text>
+                <ServiceIcon slug={job.service?.slug} size={22} />
               </View>
               <View style={styles.jobBody}>
                 <View style={styles.titleRow}>
@@ -629,6 +636,12 @@ const styles = StyleSheet.create({
     fontSize: 30,
     fontWeight: font.extrabold,
     color: colors.emerald700,
+  },
+  earningsTax: {
+    marginTop: 2,
+    fontSize: 11,
+    color: colors.emerald700,
+    opacity: 0.8,
   },
   earningsRow: {
     flexDirection: "row",

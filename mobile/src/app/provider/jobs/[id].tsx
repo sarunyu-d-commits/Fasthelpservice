@@ -14,6 +14,7 @@ import {
   Screen,
   StatusBadge,
 } from "@/components/ui";
+import { ServiceIcon } from "@/components/service-icon";
 import {
   fetchBookingById,
   fetchBookingReads,
@@ -127,7 +128,7 @@ export default function ProviderJobScreen() {
       <Card>
         <View style={styles.headRow}>
           <View style={styles.iconWrap}>
-            <Text style={styles.icon}>{booking.service?.icon ?? "🛠️"}</Text>
+            <ServiceIcon slug={booking.service?.slug} size={34} />
           </View>
           <View style={styles.headBody}>
             <View style={styles.badgeRow}>

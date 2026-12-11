@@ -7,6 +7,7 @@ import {
 } from "@/app/actions/profile";
 import type { ProviderProfile, Service } from "@/lib/types";
 import { Alert, SubmitButton, inputClass, labelClass } from "./form";
+import { ServiceIcon } from "./service-icon";
 
 const initialState: ProfileFormState = {};
 
@@ -97,7 +98,7 @@ export function ProviderProfileForm({
                 defaultChecked={selectedServiceIds.includes(service.id)}
                 className="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
               />
-              <span className="text-lg">{service.icon}</span>
+              <ServiceIcon slug={service.slug} className="size-6 shrink-0" />
               <span className="text-slate-700">{service.name}</span>
             </label>
           ))}

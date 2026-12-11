@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { formatTHB } from "@/lib/format";
 import type { Service } from "@/lib/types";
 import { colors, font, radius, shadow, spacing } from "@/theme";
+import { ServiceIcon } from "./service-icon";
 
 export function ServiceCard({
   service,
@@ -19,7 +20,7 @@ export function ServiceCard({
       >
         <View style={styles.topRow}>
           <View style={styles.iconWrap}>
-            <Text style={styles.icon}>{service.icon ?? "🛠️"}</Text>
+            <ServiceIcon slug={service.slug} size={38} />
           </View>
           <View style={styles.categoryChip}>
             <Text style={styles.categoryText} numberOfLines={1}>

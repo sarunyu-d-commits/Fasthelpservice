@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Logo } from "@/components/logo";
 import { ServiceCard } from "@/components/service-card";
+import { ServiceIcon } from "@/components/service-icon";
 import {
   AlertBox,
   Button,
@@ -55,7 +56,7 @@ function PopularCard({ service }: { service: Service }) {
     <Link href={`/services/${service.slug}`} asChild>
       <Pressable style={({ pressed }) => [styles.popularCard, pressed && styles.pressed]}>
         <View style={styles.popularIconWrap}>
-          <Text style={styles.popularIcon}>{service.icon ?? "🛠️"}</Text>
+          <ServiceIcon slug={service.slug} size={30} />
         </View>
         <Text style={styles.popularName} numberOfLines={2}>
           {service.name}

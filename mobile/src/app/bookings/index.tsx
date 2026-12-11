@@ -11,6 +11,7 @@ import {
   Screen,
   StatusBadge,
 } from "@/components/ui";
+import { ServiceIcon } from "@/components/service-icon";
 import { fetchCustomerBookings, fetchUnreadCounts } from "@/lib/api";
 import { formatDateTime, formatTHB, personName } from "@/lib/format";
 import { useAsyncData } from "@/lib/use-async-data";
@@ -93,7 +94,7 @@ export default function BookingsScreen() {
               style={({ pressed }) => [styles.card, pressed && styles.pressed]}
             >
               <View style={styles.iconWrap}>
-                <Text style={styles.icon}>{booking.service?.icon ?? "🛠️"}</Text>
+                <ServiceIcon slug={booking.service?.slug} size={30} />
               </View>
               <View style={styles.body}>
                 <View style={styles.titleRow}>

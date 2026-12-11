@@ -8,6 +8,7 @@ import {
   StarIcon,
   WrenchIcon,
 } from "@/components/icons";
+import { ServiceIcon } from "@/components/service-icon";
 import { getProviderPublicById, getReviewsForProviders } from "@/lib/data";
 import { formatTHB } from "@/lib/format";
 
@@ -119,13 +120,19 @@ export default async function ProviderPublicProfilePage({
                       href={`/services/${service.slug}`}
                       className="flex items-center justify-between rounded-2xl border border-slate-200/70 bg-slate-50/60 px-3.5 py-3 transition hover:border-blue-200 hover:bg-white"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-slate-900">
-                          {service.icon} {service.name}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {formatTHB(service.base_price)} / {service.unit}
-                        </p>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <ServiceIcon
+                          slug={service.slug}
+                          className="size-7 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-slate-900">
+                            {service.name}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {formatTHB(service.base_price)} / {service.unit}
+                          </p>
+                        </div>
                       </div>
                     </Link>
                   ))}

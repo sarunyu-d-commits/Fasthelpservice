@@ -13,6 +13,7 @@ import {
 import { Alert } from "@/components/form";
 import { LiveRefresh } from "@/components/live-refresh";
 import { ReviewList } from "@/components/review-list";
+import { ServiceIcon } from "@/components/service-icon";
 import { EmptyState, PaymentBadge, StatusBadge } from "@/components/ui";
 import {
   getOpenBookings,
@@ -24,7 +25,8 @@ import {
   getSessionUser,
   getUnreadCountsForUser,
 } from "@/lib/data";
-import { formatDateTime, formatTHB, personName } from "@/lib/format";
+import { formatDateTime, formatTHB, formatTHB2, personName } from "@/lib/format";
+import { vatBreakdown, vatRatePercent } from "@/lib/tax";
 
 export const metadata: Metadata = { title: "แดชบอร์ดช่าง" };
 
@@ -192,6 +194,11 @@ export default async function ProviderDashboardPage({
         <p className="mt-3 font-display text-3xl font-bold text-emerald-700">
           {formatTHB(totalEarnings)}
         </p>
+        <p className="mt-1 text-xs text-emerald-700/80">
+          รวม VAT {vatRatePercent()}% · ก่อน VAT{" "}
+          {formatTHB2(vatBreakdown(totalEarnings).net)} · VAT{" "}
+          {formatTHB2(vatBreakdown(totalEarnings).vat)}
+        </p>
 
         <dl className="mt-4 grid grid-cols-2 gap-2">
           <div className="rounded-2xl bg-white/80 p-3 ring-1 ring-emerald-100">
@@ -230,8 +237,8 @@ export default async function ProviderDashboardPage({
                 className="rounded-3xl border border-slate-200/70 bg-white p-4 shadow-card"
               >
                 <div className="flex items-start gap-3">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 text-2xl ring-1 ring-blue-100/70">
-                    {job.service?.icon ?? "🛠️"}
+                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 p-1.5 ring-1 ring-blue-100/70">
+                    <ServiceIcon slug={job.service?.slug} className="size-9" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <h3 className="font-semibold text-slate-900">
@@ -286,8 +293,8 @@ export default async function ProviderDashboardPage({
                 href={`/provider/jobs/${job.id}`}
                 className="group flex items-center gap-3 rounded-3xl border border-slate-200/70 bg-white p-4 shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_24px_50px_-24px_rgba(37,99,235,0.45)]"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 text-xl ring-1 ring-blue-100/70">
-                  {job.service?.icon ?? "🛠️"}
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 p-1.5 ring-1 ring-blue-100/70">
+                  <ServiceIcon slug={job.service?.slug} className="size-8" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">

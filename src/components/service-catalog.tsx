@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ViewTransition } from "react";
 import { ServiceCard } from "@/components/service-card";
+import { ServiceIcon } from "@/components/service-icon";
 import { EmptyState } from "@/components/ui";
 import {
   CheckIcon,
@@ -29,7 +30,7 @@ export function ServiceCatalog({
   const categories = Array.from(new Set(services.map((s) => s.category)));
   const categoryMeta = categories.map((name) => ({
     name,
-    icon: services.find((service) => service.category === name)?.icon ?? "🛠️",
+    slug: services.find((service) => service.category === name)?.slug,
   }));
   const activeCategory =
     category && categories.includes(category) ? category : undefined;
@@ -118,7 +119,7 @@ export function ServiceCatalog({
                 : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700"
             }`}
           >
-            <span aria-hidden="true">{item.icon}</span>
+            <ServiceIcon slug={item.slug} className="size-5" />
             {item.name}
           </Link>
         ))}

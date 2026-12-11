@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BookingForm } from "@/components/booking-form";
+import { ServiceIcon } from "@/components/service-icon";
 import {
   AlertBox,
   Button,
@@ -66,7 +67,7 @@ export default function ServiceDetailScreen() {
       <Card>
         <View style={styles.headRow}>
           <View style={styles.iconWrap}>
-            <Text style={styles.icon}>{service.icon ?? "🛠️"}</Text>
+            <ServiceIcon slug={service.slug} size={44} />
           </View>
           <View style={styles.headBody}>
             <Text style={styles.category}>{service.category}</Text>

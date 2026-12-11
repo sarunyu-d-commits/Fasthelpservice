@@ -16,6 +16,7 @@ import {
 } from "@/components/icons";
 import { PaymentBadge, StatusBadge } from "@/components/ui";
 import { ProviderLocationShare } from "@/components/provider-location-share";
+import { ServiceIcon } from "@/components/service-icon";
 import {
   getBookingById,
   getBookingReads,
@@ -102,8 +103,8 @@ export default async function ProviderJobPage({
         <div className="space-y-4">
           <div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-card">
             <div className="flex items-start gap-4">
-              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 text-3xl ring-1 ring-blue-100/70">
-                {booking.service?.icon ?? "🛠️"}
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 p-2 ring-1 ring-blue-100/70">
+                <ServiceIcon slug={booking.service?.slug} className="size-10" />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">

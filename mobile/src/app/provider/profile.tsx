@@ -17,6 +17,7 @@ import {
   TextField,
 } from "@/components/ui";
 import { ProviderVerificationCard } from "@/components/provider-verification-card";
+import { ServiceIcon } from "@/components/service-icon";
 import {
   fetchMyProviderVerification,
   fetchProviderProfile,
@@ -148,7 +149,7 @@ function ProviderProfileForm({
               >
                 <Text style={styles.checkboxText}>{active ? "✓" : ""}</Text>
               </View>
-              <Text style={styles.serviceIcon}>{service.icon ?? "🛠️"}</Text>
+              <ServiceIcon slug={service.slug} size={22} />
               <Text style={styles.serviceName}>{service.name}</Text>
             </Pressable>
           );
