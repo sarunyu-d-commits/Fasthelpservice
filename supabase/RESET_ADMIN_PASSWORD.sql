@@ -2,7 +2,7 @@
 -- วิธีรัน: Supabase Dashboard -> SQL Editor -> วางทั้งไฟล์ -> Run
 --
 -- บัญชี: admin.demo@example.com
--- รหัสผ่าน: Fh!Admin2026K9p
+-- รหัสผ่าน: Fh!Adm-YNXnd-smItvQ
 --
 -- ผลลัพธ์: ตาราง _admin_reset_result ด้านล่างจะมีอีเมลและรหัสผ่านที่ตั้งให้
 --
@@ -23,7 +23,7 @@ do $$
 declare
   v_email text := 'admin.demo@example.com';
   v_admin_id uuid;
-  v_password text := 'Fh!Admin2026K9p';
+  v_password text := 'Fh!Adm-YNXnd-smItvQ';
 begin
   select id into v_admin_id from auth.users where email = v_email limit 1;
 
