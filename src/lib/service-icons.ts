@@ -165,6 +165,98 @@ export const SERVICE_ICON_SVG: Record<string, string> = {
   <path d="M9 15l1-2.5 2.5-1L10 10.5 9 8l-1 2.5-2.5 1L8 12.5z" fill="#e0f2fe"/>
   <circle cx="30" cy="13" r="1.2" fill="#bae6fd"/>
 </svg>`,
+  "sofa-cleaning": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <ellipse cx="24" cy="41" rx="16" ry="2.4" fill="#0f172a" opacity=".08"/>
+  <rect x="12" y="14" width="24" height="11" rx="4" fill="#60a5fa"/>
+  <rect x="9" y="21" width="30" height="13" rx="4.5" fill="#3b82f6"/>
+  <rect x="6" y="25" width="7" height="15" rx="3" fill="#2563eb"/>
+  <rect x="35" y="25" width="7" height="15" rx="3" fill="#2563eb"/>
+  <path d="M15 38v3M33 38v3" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M37 8l1.4 3.3 3.3 1.4-3.3 1.4L37 17.4l-1.4-3.3-3.3-1.4 3.3-1.4z" fill="#fbbf24"/>
+  <circle cx="8" cy="14" r="2.1" fill="#bfdbfe"/>
+  <circle cx="12" cy="9" r="1.2" fill="#dbeafe"/>
+</svg>`,
+  "water-tank-cleaning": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <ellipse cx="24" cy="44" rx="13" ry="2" fill="#0f172a" opacity=".08"/>
+  <rect x="13" y="9" width="22" height="28" rx="7" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.6"/>
+  <path d="M13 18h22M13 27h22" stroke="#93c5fd" stroke-width="1.4"/>
+  <rect x="18" y="4" width="12" height="5" rx="2" fill="#3b82f6"/>
+  <path d="M35 26h5" stroke="#3b82f6" stroke-width="3" stroke-linecap="round"/>
+  <path d="M20 21c2.4 0 4 1.6 4 4-2.4 0-4-1.6-4-4z" fill="#38bdf8"/>
+  <circle cx="27" cy="31" r="1.5" fill="#7dd3fc"/>
+  <path d="M8 38c2 1.6 4 1.6 6 0s4-1.6 6 0 4 1.6 6 0 4-1.6 6 0" fill="none" stroke="#bfdbfe" stroke-width="1.8" stroke-linecap="round"/>
+</svg>`,
+  "curtain-installation": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <rect x="5" y="8" width="38" height="3.6" rx="1.8" fill="#64748b"/>
+  <circle cx="8" cy="9.8" r="2.4" fill="#94a3b8"/>
+  <circle cx="40" cy="9.8" r="2.4" fill="#94a3b8"/>
+  <path d="M9 12.5c0 10-1.6 14.5-1.6 24.5h8.6c0-10 1.4-14.5 1.4-24.5z" fill="#3b82f6"/>
+  <path d="M30.6 12.5c0 10 1.4 14.5 1.4 24.5h8.6c0-10-1.6-14.5-1.6-24.5z" fill="#60a5fa"/>
+  <path d="M13 16c0 8 .3 13 .3 17M35 16c0 8-.3 13-.3 17" fill="none" stroke="#1d4ed8" stroke-width="1.2" opacity=".45"/>
+  <path d="M8 41h32" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/>
+</svg>`,
+  "wallpaper-installation": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <rect x="5" y="9" width="24" height="30" rx="2.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <path d="M9 15h16M9 21h16M9 27h16M9 33h16" stroke="#bfdbfe" stroke-width="2.2" stroke-linecap="round"/>
+  <rect x="30" y="14" width="10" height="25" rx="3.2" fill="#fbbf24"/>
+  <ellipse cx="35" cy="14.5" rx="5" ry="2.2" fill="#fde68a"/>
+  <rect x="30" y="27" width="10" height="3.6" rx="1.8" fill="#f59e0b"/>
+  <circle cx="43" cy="11" r="1.6" fill="#7dd3fc"/>
+  <circle cx="41" cy="18" r="1" fill="#bae6fd"/>
+</svg>`,
+  "aluminum-glass": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <rect x="6" y="6" width="36" height="36" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.6"/>
+  <rect x="11" y="11" width="14" height="26" rx="1.6" fill="#bae6fd"/>
+  <rect x="29" y="11" width="8" height="26" rx="1.6" fill="#7dd3fc"/>
+  <path d="M14.5 30l5.5-14M18.5 32l5.5-14" stroke="#f0f9ff" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M25 6v36M6 22h36" stroke="#cbd5e1" stroke-width="2"/>
+  <path d="M9 9l2.6 2.6" stroke="#f8fafc" stroke-width="1.4" stroke-linecap="round"/>
+</svg>`,
+  "mosquito-screen": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <rect x="4" y="8" width="28" height="30" rx="2.5" fill="#e0f2fe" stroke="#94a3b8" stroke-width="1.6"/>
+  <path d="M4 15h28M4 22h28M4 29h28M11 8v30M18 8v30M25 8v30" stroke="#93c5fd" stroke-width="1.1"/>
+  <ellipse cx="37" cy="15" rx="3.2" ry="4.4" fill="#334155"/>
+  <path d="M37 19.5v7M34 23l-3.4 2.4M40 23l3.4 2.4M34.6 11.5l-3.4-3M39.4 11.5l3.4-3" stroke="#334155" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M37 26.5l-2 3.5M37 26.5l2 3.5" stroke="#64748b" stroke-width="1.4" stroke-linecap="round"/>
+</svg>`,
+  "welding-fence": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <ellipse cx="22" cy="43" rx="14" ry="2" fill="#0f172a" opacity=".07"/>
+  <path d="M5 19h26v4H5zM5 31h26v4H5z" fill="#94a3b8"/>
+  <path d="M10 12v28M18 12v28M26 12v28" stroke="#64748b" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M29 34l7-7" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="37" cy="26" r="2.6" fill="#fbbf24"/>
+  <path d="M40 20l2.6-3M41.5 27h3.5M37 32.5l2 2.6M43 33l2 1.6" stroke="#fbbf24" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="31" cy="36" r="1.2" fill="#fde68a"/>
+</svg>`,
+  "tree-cutting": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <ellipse cx="21" cy="43" rx="13" ry="2.2" fill="#0f172a" opacity=".08"/>
+  <path d="M19 43V24" stroke="#a16207" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="19" cy="16" r="9.5" fill="#22c55e"/>
+  <circle cx="11.5" cy="21" r="5.6" fill="#4ade80"/>
+  <circle cx="26.5" cy="21" r="5" fill="#16a34a"/>
+  <path d="M33 27l9.5 9.5-2.6 2.6L30.4 29.6z" fill="#94a3b8"/>
+  <path d="M33 27l1.6-3.2 2.6 2.6-3 1.6z" fill="#64748b"/>
+  <path d="M36 31.5l1.6 1.6M38.4 33.9l1.6 1.6" stroke="#e2e8f0" stroke-width="1.2"/>
+</svg>`,
+  "appliance-repair": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <rect x="7" y="7" width="25" height="34" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="11" y="12" width="17" height="10" rx="2" fill="#bae6fd"/>
+  <circle cx="15.5" cy="30" r="4.6" fill="none" stroke="#94a3b8" stroke-width="2.2"/>
+  <path d="M15.5 25.4v4.6" stroke="#94a3b8" stroke-width="1.6"/>
+  <path d="M9 36h4M9 40h4" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="38" cy="33" r="5" fill="none" stroke="#f59e0b" stroke-width="2.6"/>
+  <circle cx="38" cy="33" r="1.8" fill="#f59e0b"/>
+  <path d="M38 24.5v3M38 38.5v3M29.5 33h3M43.5 33h3M32 27l2 2M42 37l2 2M42 27l-2 2M32 37l-2 2" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+</svg>`,
+  "pool-cleaning": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <ellipse cx="24" cy="26" rx="19" ry="13" fill="#7dd3fc"/>
+  <ellipse cx="24" cy="24" rx="16" ry="10.5" fill="#0ea5e9" opacity=".5"/>
+  <path d="M9 24c2.6 1.8 5.2 1.8 7.8 0s5.2-1.8 7.8 0 5.2 1.8 7.8 0 5.2-1.8 7.8 0" fill="none" stroke="#e0f2fe" stroke-width="2"/>
+  <path d="M9 32c2.6 1.8 5.2 1.8 7.8 0s5.2-1.8 7.8 0 5.2 1.8 7.8 0 5.2-1.8 7.8 0" fill="none" stroke="#bae6fd" stroke-width="1.8"/>
+  <path d="M30 5l10 10" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+  <rect x="22" y="9" width="10" height="7" rx="2" transform="rotate(45 27 12.5)" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.3"/>
+  <circle cx="37" cy="38" r="1.4" fill="#e0f2fe"/>
+</svg>`,
   default: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
   <path d="M31 9a9 9 0 00-11.7 11.7L8 32a4.5 4.5 0 006.4 6.4l11.3-11.3A9 9 0 0037.4 15l-5.6 5.6-5-1.4-1.4-5z" fill="#94a3b8"/>
   <circle cx="11.5" cy="35.5" r="2" fill="#e2e8f0"/>
