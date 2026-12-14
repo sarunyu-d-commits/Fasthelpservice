@@ -10,6 +10,7 @@ const customerNav = [
   { href: "/", label: "หน้าแรก" },
   { href: "/services", label: "บริการ" },
   { href: "/bookings", label: "การจอง" },
+  { href: "/download", label: "โหลดแอป" },
 ];
 
 const providerNav = [

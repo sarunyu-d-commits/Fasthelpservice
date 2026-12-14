@@ -8,6 +8,13 @@ on:
       - "mobile/**"
       - ".github/workflows/build-apk.yml"
 
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -57,9 +64,33 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
-      - name: Upload APK
+      - name: Collect APK
+        run: |
+          mkdir -p ../dist
+          cp android/app/build/outputs/apk/release/app-release.apk ../dist/fasthelp.apk
+          ls -lh ../dist
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: fasthelp-android-apk
-          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          path: mobile/dist/fasthelp.apk
           if-no-files-found: error
+
+      - name: Publish download release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mobile-latest
+          name: FastHelp for Android (latest build)
+          body: |
+            ดาวน์โหลดแอป FastHelp สำหรับ Android (ไฟล์ APK)
+
+            - Commit: ${{ github.sha }}
+            - สร้างโดย GitHub Actions เมื่อ ${{ github.event.repository.updated_at }}
+            - หน้าดาวน์โหลดในเว็บ: https://fasthelp-kappa.vercel.app/download
+
+            วิธีติดตั้ง: ดาวน์โหลด `fasthelp.apk` แล้วเปิดไฟล์บนเครื่อง Android
+            (อนุญาตติดตั้งแอปจากแหล่งที่ไม่รู้จักเมื่อระบบถาม)
+          files: mobile/dist/fasthelp.apk
+          make_latest: true
+          overwrite_files: true

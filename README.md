@@ -13,7 +13,7 @@
 - แชทระหว่างลูกค้าและช่าง (Supabase Realtime)
 - ชำระเงินด้วย PromptPay QR (เดโม: ยืนยันการชำระด้วยตนเอง)
 - รีวิวและให้คะแนนผู้ให้บริการ
-- PWA (ติดตั้งบนมือถือได้) + โครง Capacitor สำหรับ App Store / Play Store
+- PWA (ติดตั้งบนมือถือได้) + APK Android ให้ดาวน์โหลดที่หน้า `/download` + โครง Capacitor สำหรับ App Store / Play Store
 
 ## เริ่มต้นใช้งาน
 
@@ -120,6 +120,23 @@ npm start
 ```
 
 รัน `npm run lint` ใน `mobile/` เพื่อตรวจสอบโค้ดแอป
+
+### ดาวน์โหลดแอป (APK)
+
+หน้าเว็บ [`/download`](src/app/download/page.tsx) ให้ผู้ใช้ดาวน์โหลด APK และมีวิธีติดตั้ง
+สำหรับ Android / iPhone / คอมพิวเตอร์ ลิงก์ดาวน์โหลดแบบถาวรคือ:
+
+```
+https://github.com/sarunyu-d-commits/Fasthelpservice/releases/latest/download/fasthelp.apk
+```
+
+ไฟล์ APK ถูก build และอัปโหลดเข้า GitHub Releases อัตโนมัติโดย
+[`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) ทุกครั้งที่แก้โค้ดใน
+`mobile/` (หรือกด Run workflow เอง) — release จะถูกอัปเดตทับชื่อ `fasthelp.apk` เสมอ
+จึงใช้ลิงก์เดิมได้ตลอด หากต้องการใช้ไฟล์จากที่อื่นให้ตั้ง `NEXT_PUBLIC_APK_URL` ตอน build เว็บ
+
+หมายเหตุ: APK นี้เซ็นด้วย debug keystore ของโปรเจกต์ เหมาะกับการติดตั้งทดสอบ/แจกจ่ายตรง
+ถ้าจะขึ้น Google Play ต้องสร้าง release keystore และเปลี่ยนเป็น `bundleRelease` (`.aab`)
 
 ## โครงสร้างหลัก
 

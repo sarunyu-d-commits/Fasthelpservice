@@ -717,6 +717,11 @@ export default async function HomePage() {
                   </Link>
                 </li>
                 <li>
+                  <Link href="/download" className="hover:text-blue-700">
+                    โหลดแอป (APK)
+                  </Link>
+                </li>
+                <li>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="size-1.5 rounded-full bg-sky-500" />
                     เปิดให้บริการทุกวัน 08:00–20:00

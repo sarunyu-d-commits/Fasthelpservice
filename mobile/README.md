@@ -1,4 +1,24 @@
-# Welcome to your Expo app 👋
+# FastHelp Mobile (Expo)
+
+แอป FastHelp สำหรับ Android/iOS สร้างด้วย Expo Router และใช้ Supabase โปรเจกต์เดียวกับเว็บ
+
+## ดาวน์โหลด APK
+
+ไฟล์ APK สำหรับติดตั้งบนเครื่อง Android ถูกสร้างโดย GitHub Actions อัตโนมัติ
+ทุกครั้งที่ push โค้ดใน `mobile/` ขึ้น `main` แล้วอัปโหลดเข้า GitHub Releases:
+
+```
+https://github.com/sarunyu-d-commits/Fasthelpservice/releases/latest/download/fasthelp.apk
+```
+
+- หน้าเว็บสำหรับผู้ใช้: `/download`
+- build เองในเครื่อง: `npx expo prebuild --platform android` แล้ว
+  `cd android && ./gradlew assembleRelease`
+  (ไฟล์อยู่ที่ `android/app/build/outputs/apk/release/app-release.apk`)
+- ค่าเริ่มต้นของแอปเรียก API ที่ `https://fasthelp-kappa.vercel.app`
+  เปลี่ยนได้ด้วย `EXPO_PUBLIC_API_URL`
+
+## Welcome to your Expo app 👋
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
