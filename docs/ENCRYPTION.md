@@ -37,6 +37,25 @@
 ถ้าไม่ตั้งคีย์ ระบบจะยังทำงานได้ แต่จะบันทึกข้อมูลใหม่เป็นข้อความธรรมดา และหน้า `/admin`
 จะแสดงสถานะ "ยังไม่ตั้งค่าคีย์" เตือนไว้
 
+ตรวจสอบได้เร็ว ๆ ทาง command line (ไม่ต้องล็อกอิน) — ถ้าคีย์ถูกโหลดจริงจะได้
+`"enabled": true` พร้อม key id และ `commit` บอกว่า deployment ที่ให้บริการอยู่เป็นตัวไหน:
+
+```bash
+curl -s https://fasthelp-kappa.vercel.app/api/health
+```
+
+```json
+{
+  "ok": true,
+  "commit": "128553a...",
+  "environment": "production",
+  "encryption": { "enabled": true, "keyId": "a1b2c3d4" }
+}
+```
+
+ถ้า `enabled` ยังเป็น `false` แปลว่า env ไม่ถึง deployment (ยังไม่ redeploy / ไม่ได้ติ๊ก Production /
+ชื่อตัวแปรผิด / คนละโปรเจกต์)
+
 คีย์ต้องยาวอย่างน้อย 16 ตัวอักษร รองรับทั้ง base64, hex 64 ตัว และ passphrase
 (ถ้าไม่ใช่ base64/hex ของ 32 ไบต์ ระบบจะ stretch ด้วย SHA-256 ให้)
 
