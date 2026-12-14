@@ -172,7 +172,7 @@ export default function ProviderProfileScreen() {
         fetchServices(),
         fetchProviderProfile(user.id),
         fetchProviderServiceIds(user.id),
-        fetchMyProviderVerification(user.id),
+        fetchMyProviderVerification(),
       ]);
     return { services, provider, selectedServiceIds, verification };
   });

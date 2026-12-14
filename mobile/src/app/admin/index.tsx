@@ -1,7 +1,8 @@
+import { Image } from "expo-image";
 import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  Linking,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -29,6 +30,7 @@ import {
   setServiceActive,
 } from "@/lib/api";
 import { formatDateTime, formatTHB } from "@/lib/format";
+import { supabase } from "@/lib/supabase";
 import { useAsyncData } from "@/lib/use-async-data";
 import { useAuth } from "@/providers/auth";
 import { colors, font, radius, shadow, spacing } from "@/theme";
@@ -40,6 +42,9 @@ export default function AdminScreen() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [viewer, setViewer] = useState<{ uri: string; token: string } | null>(
+    null,
+  );
 
   const { data, loading, error: loadError, reload } = useAsyncData(async () => {
     if (!user) return null;
@@ -91,6 +96,16 @@ export default function AdminScreen() {
         : "บันทึกผลว่าไม่อนุมัติแล้ว",
     );
     await reload();
+  }
+
+  async function openDocument(uri: string) {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) {
+      setError("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่");
+      return;
+    }
+    setViewer({ uri, token });
   }
 
   async function handleVerify(providerId: string, next: boolean) {
@@ -174,9 +189,7 @@ export default function AdminScreen() {
                   </View>
                   {request.documentUrl ? (
                     <Pressable
-                      onPress={() =>
-                        void Linking.openURL(request.documentUrl as string)
-                      }
+                      onPress={() => void openDocument(request.documentUrl as string)}
                       style={({ pressed }) => [
                         styles.docButton,
                         pressed && styles.pressed,
@@ -369,11 +382,80 @@ export default function AdminScreen() {
           ))}
         </View>
       )}
+      <Modal
+        visible={Boolean(viewer)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setViewer(null)}
+      >
+        <View style={styles.viewerBackdrop}>
+          <View style={styles.viewerCard}>
+            <Text style={styles.viewerTitle}>เอกสารยืนยันตัวตน</Text>
+            {viewer ? (
+              <Image
+                source={{
+                  uri: viewer.uri,
+                  headers: { Authorization: `Bearer ${viewer.token}` },
+                }}
+                style={styles.viewerImage}
+                contentFit="contain"
+              />
+            ) : null}
+            <Pressable
+              onPress={() => setViewer(null)}
+              style={({ pressed }) => [
+                styles.viewerClose,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.viewerCloseText}>ปิด</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  viewerBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(15, 23, 42, 0.72)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.lg,
+  },
+  viewerCard: {
+    width: "100%",
+    maxWidth: 520,
+    borderRadius: radius.xl,
+    backgroundColor: colors.white,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  viewerTitle: {
+    fontSize: 16,
+    fontWeight: font.bold,
+    color: colors.ink,
+  },
+  viewerImage: {
+    width: "100%",
+    height: 420,
+    borderRadius: radius.lg,
+    backgroundColor: colors.slate100,
+  },
+  viewerClose: {
+    alignSelf: "flex-end",
+    borderRadius: radius.full,
+    backgroundColor: colors.slate100,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  viewerCloseText: {
+    fontSize: 14,
+    fontWeight: font.semibold,
+    color: colors.ink,
+  },
   title: {
     fontSize: 26,
     fontWeight: font.extrabold,

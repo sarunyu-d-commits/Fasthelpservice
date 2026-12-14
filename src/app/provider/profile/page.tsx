@@ -72,7 +72,6 @@ export default async function ProviderProfilePage() {
 
       <div className="mt-5">
         <ProviderVerificationCard
-          userId={user.id}
           isVerified={provider?.is_verified ?? false}
           verification={verification}
         />

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAuthContext } from "@/lib/data";
+import { encryptText } from "@/lib/crypto";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 async function requireAdmin() {
@@ -72,11 +73,14 @@ export async function reviewProviderVerification(formData: FormData) {
   }
 
   const approved = decision === "approve";
+  const encryptedNote = note
+    ? await encryptText(note, "verification")
+    : null;
   const { error } = await supabase
     .from("provider_verifications")
     .update({
       status: approved ? "approved" : "rejected",
-      note: note || null,
+      note: encryptedNote,
       reviewed_at: new Date().toISOString(),
       reviewed_by: auth?.user.id ?? null,
     })

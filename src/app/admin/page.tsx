@@ -14,6 +14,7 @@ import {
   getRecentBookings,
   getSessionUser,
 } from "@/lib/data";
+import { encryptionKeyId, isEncryptionConfigured } from "@/lib/crypto";
 import { formatDateTime, formatTHB } from "@/lib/format";
 
 export const metadata: Metadata = { title: "ผู้ดูแลระบบ" };
@@ -53,6 +54,8 @@ export default async function AdminPage({
   const { message, error } = await searchParams;
   const verifiedCount = providers.filter((provider) => provider.is_verified).length;
   const activeServiceCount = services.filter((service) => service.is_active).length;
+  const encryptionEnabled = isEncryptionConfigured();
+  const keyId = encryptionEnabled ? await encryptionKeyId() : null;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
@@ -95,6 +98,33 @@ export default async function AdminPage({
           </div>
         ))}
       </dl>
+
+      <section className="mt-6 rounded-3xl border border-slate-200/70 bg-white p-4 shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-sm font-bold text-ink">
+              การเข้ารหัสข้อมูล (AES-256-GCM)
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              ข้อความแชท ข้อมูลบัตรประชาชน และไฟล์เอกสารยืนยันตัวตน
+            </p>
+          </div>
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+              encryptionEnabled
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-amber-50 text-amber-700"
+            }`}
+          >
+            {encryptionEnabled ? "เปิดใช้งาน" : "ยังไม่ตั้งค่าคีย์"}
+          </span>
+        </div>
+        <p className="mt-2 text-xs leading-5 text-slate-500">
+          {encryptionEnabled
+            ? `คีย์ปัจจุบัน: ${keyId}. หากต้องการหมุนคีย์ ให้ย้ายคีย์เดิมไปที่ DATA_ENCRYPTION_KEY_PREVIOUS แล้วใส่คีย์ใหม่ใน DATA_ENCRYPTION_KEY`
+            : "ยังไม่ได้ตั้งค่า DATA_ENCRYPTION_KEY — ข้อมูลใหม่จะถูกบันทึกเป็นข้อความธรรมดา ตั้งค่าใน Vercel Environment Variables แล้ว redeploy"}
+        </p>
+      </section>
 
       <section className="mt-8">
         <div className="flex flex-wrap items-center justify-between gap-2">

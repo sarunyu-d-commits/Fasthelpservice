@@ -1,4 +1,4 @@
-import { isValidCoordinate, locationExpiresAt } from "./location";
+import { isValidCoordinate } from "./location";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { SEED_SERVICES } from "./seed-services";
 import type {
@@ -24,6 +24,35 @@ const BOOKING_SELECT = `
   provider:profiles!bookings_provider_id_fkey(*),
   review:reviews(*)
 `;
+
+/**
+ * The Next.js server owns the encryption key, so chat and verification data
+ * are read/written through the API (authenticated with the Supabase token).
+ */
+const API_BASE = (
+  process.env.EXPO_PUBLIC_API_URL ?? "https://fasthelp-kappa.vercel.app"
+).replace(/\/+$/, "");
+
+async function apiFetch(
+  path: string,
+  init: RequestInit = {},
+): Promise<Response | null> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return null;
+
+  try {
+    return await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        ...((init.headers as Record<string, string> | undefined) ?? {}),
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    return null;
+  }
+}
 
 function normalizeBooking(row: Record<string, unknown>): BookingWithRelations {
   const rawReview = row.review as Review | Review[] | null;
@@ -269,14 +298,19 @@ export async function fetchBookingById(
 }
 
 export async function fetchMessages(bookingId: string): Promise<Message[]> {
-  const { data, error } = await supabase
-    .from("messages")
-    .select("*")
-    .eq("booking_id", bookingId)
-    .order("created_at", { ascending: true });
-  if (error || !data) return [];
-  return (data as Record<string, unknown>[])
-    .map(normalizeMessage)
+  const response = await apiFetch(
+    `/api/chat/${encodeURIComponent(bookingId)}`,
+    { cache: "no-store" },
+  );
+  if (!response?.ok) return [];
+
+  const payload = (await response.json().catch(() => null)) as {
+    messages?: Message[];
+  } | null;
+  if (!Array.isArray(payload?.messages)) return [];
+
+  return payload.messages
+    .map((row) => normalizeMessage(row as unknown as Record<string, unknown>))
     .sort(
       (a, b) =>
         new Date(a.created_at).getTime() - new Date(b.created_at).getTime() ||
@@ -505,47 +539,30 @@ export async function sendMessage(
   const bookingId = String(input.bookingId ?? "");
   if (!bookingId) return { error: "ไม่พบรายการจอง" };
 
-  const type = input.type ?? "text";
-  const body = String(input.body ?? "").trim().slice(0, 2000);
-  if (type === "text" && !body) return { error: "กรุณาพิมพ์ข้อความ" };
+  const response = await apiFetch(
+    `/api/chat/${encodeURIComponent(bookingId)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        body: input.body ?? "",
+        type: input.type ?? "text",
+        latitude: input.latitude ?? null,
+        longitude: input.longitude ?? null,
+        imagePath: input.imagePath ?? null,
+      }),
+    },
+  );
 
-  let latitude: number | null = null;
-  let longitude: number | null = null;
-  let expiresAt: string | null = null;
-  let imagePath: string | null = null;
-
-  if (type === "location") {
-    latitude = input.latitude ?? null;
-    longitude = input.longitude ?? null;
-    if (!isValidCoordinate(latitude, longitude)) {
-      return { error: "พิกัดไม่ถูกต้อง" };
-    }
-    expiresAt = locationExpiresAt();
+  if (!response) {
+    return { error: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต" };
   }
-
-  if (type === "image") {
-    imagePath = input.imagePath ?? null;
-    if (
-      !imagePath ||
-      !imagePath.startsWith(`${bookingId}/${input.senderId}/`) ||
-      imagePath.includes("..")
-    ) {
-      return { error: "ไฟล์รูปภาพไม่ถูกต้อง" };
-    }
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    return { error: payload?.error ?? "ส่งข้อความไม่สำเร็จ" };
   }
-
-  const { error } = await supabase.from("messages").insert({
-    booking_id: bookingId,
-    sender_id: input.senderId,
-    body,
-    message_type: type,
-    latitude,
-    longitude,
-    location_label: type === "location" ? body || null : null,
-    image_path: imagePath,
-    expires_at: expiresAt,
-  });
-  if (error) return { error: error.message };
   return {};
 }
 
@@ -580,40 +597,61 @@ export async function uploadChatImage(input: {
   if (!extension) return { error: "รองรับเฉพาะรูปภาพ JPG, PNG และ WEBP" };
 
   const blob = await fetch(input.uri).then((response) => response.blob());
-  if (blob.size > 5 * 1024 * 1024) {
-    return { error: "ขนาดรูปต้องไม่เกิน 5 MB" };
+  if (blob.size > 3 * 1024 * 1024) {
+    return { error: "ขนาดรูปต้องไม่เกิน 3 MB" };
   }
 
-  const path = `${input.bookingId}/${input.userId}/${crypto.randomUUID()}.${extension}`;
-  const { error } = await supabase.storage
-    .from("chat-images")
-    .upload(path, blob, { contentType: input.mimeType, upsert: false });
-  if (error) return { error: error.message };
-  return { path };
+  const form = new FormData();
+  form.append("booking_id", input.bookingId);
+  form.append("mimeType", input.mimeType);
+  form.append("file", blob, `chat.${extension}`);
+
+  // เซิร์ฟเวอร์เข้ารหัสรูปก่อนเก็บลง storage
+  const response = await apiFetch("/api/chat-image", {
+    method: "POST",
+    body: form,
+  });
+
+  if (!response) {
+    return { error: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต" };
+  }
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    return { error: payload?.error ?? "อัปโหลดรูปไม่สำเร็จ" };
+  }
+
+  const payload = (await response.json().catch(() => null)) as {
+    path?: string;
+  } | null;
+  if (!payload?.path) return { error: "อัปโหลดรูปไม่สำเร็จ" };
+  return { path: payload.path };
 }
 
-export async function fetchChatImageUrl(
-  path: string,
-): Promise<string | null> {
-  const { data, error } = await supabase.storage
-    .from("chat-images")
-    .createSignedUrl(path, 60 * 60);
-  return error ? null : (data?.signedUrl ?? null);
+export async function fetchChatImageUrl(path: string): Promise<string | null> {
+  return `${API_BASE}/api/chat-image?path=${encodeURIComponent(path)}`;
 }
 
-export async function fetchMyProviderVerification(
-  providerId: string,
-): Promise<ProviderVerification | null> {
-  if (!isSupabaseConfigured) return null;
-  const { data, error } = await supabase
-    .from("provider_verifications")
-    .select("*")
-    .eq("provider_id", providerId)
-    .order("submitted_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) return null;
-  return (data as ProviderVerification | null) ?? null;
+export async function fetchChatImageHeaders(): Promise<Record<
+  string,
+  string
+> | null> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : null;
+}
+
+export async function fetchMyProviderVerification(): Promise<ProviderVerification | null> {
+  const response = await apiFetch("/api/verifications?scope=mine", {
+    cache: "no-store",
+  });
+  if (!response?.ok) return null;
+
+  const payload = (await response.json().catch(() => null)) as {
+    verification?: ProviderVerification | null;
+  } | null;
+  return payload?.verification ?? null;
 }
 
 export type ProviderVerificationWithProvider = ProviderVerification & {
@@ -624,26 +662,22 @@ export type ProviderVerificationWithProvider = ProviderVerification & {
 export async function fetchPendingProviderVerifications(): Promise<
   ProviderVerificationWithProvider[]
 > {
-  if (!isSupabaseConfigured) return [];
-  const { data, error } = await supabase
-    .from("provider_verifications")
-    .select(
-      "*, provider:profiles!provider_verifications_provider_id_fkey(full_name,phone,avatar_url)",
-    )
-    .eq("status", "pending")
-    .order("submitted_at", { ascending: true });
-  if (error || !data) return [];
+  const response = await apiFetch("/api/verifications?scope=pending", {
+    cache: "no-store",
+  });
+  if (!response?.ok) return [];
 
-  return await Promise.all(
-    (data as (ProviderVerification & {
-      provider: Pick<Profile, "full_name" | "phone" | "avatar_url"> | null;
-    })[]).map(async (row) => {
-      const { data: signed } = await supabase.storage
-        .from("verification-docs")
-        .createSignedUrl(row.id_card_path, 60 * 30);
-      return { ...row, documentUrl: signed?.signedUrl ?? null };
-    }),
-  );
+  const payload = (await response.json().catch(() => null)) as {
+    items?: ProviderVerificationWithProvider[];
+  } | null;
+  if (!Array.isArray(payload?.items)) return [];
+
+  return payload.items.map((row) => ({
+    ...row,
+    documentUrl: row.documentUrl
+      ? `${API_BASE}${row.documentUrl}`
+      : null,
+  }));
 }
 
 export async function reviewProviderVerification(input: {
@@ -652,40 +686,25 @@ export async function reviewProviderVerification(input: {
   note: string;
   reviewerId: string;
 }): Promise<{ error?: string }> {
-  const { data: request, error } = await supabase
-    .from("provider_verifications")
-    .select("id,provider_id,status")
-    .eq("id", input.verificationId)
-    .maybeSingle();
+  const response = await apiFetch("/api/verifications", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      verificationId: input.verificationId,
+      decision: input.decision,
+      note: input.note,
+    }),
+  });
 
-  if (error || !request || request.status !== "pending") {
-    return { error: "ไม่พบคำขอ หรือคำขอนี้ถูกตรวจสอบแล้ว" };
+  if (!response) {
+    return { error: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต" };
   }
-
-  const approved = input.decision === "approve";
-  const { error: updateError } = await supabase
-    .from("provider_verifications")
-    .update({
-      status: approved ? "approved" : "rejected",
-      note: input.note.trim() || null,
-      reviewed_at: new Date().toISOString(),
-      reviewed_by: input.reviewerId,
-    })
-    .eq("id", input.verificationId);
-
-  if (updateError) return { error: "บันทึกผลการตรวจสอบไม่สำเร็จ" };
-
-  if (approved) {
-    const { error: providerError } = await supabase
-      .from("provider_profiles")
-      .upsert({ id: request.provider_id, is_verified: true }, {
-        onConflict: "id",
-      });
-    if (providerError) {
-      return { error: "อัปเดตสถานะยืนยันของช่างไม่สำเร็จ" };
-    }
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    return { error: payload?.error ?? "บันทึกผลการตรวจสอบไม่สำเร็จ" };
   }
-
   return {};
 }
 
@@ -698,21 +717,39 @@ export async function uploadVerificationDocument(input: {
   if (!extension) return { error: "รองรับเฉพาะรูปภาพ JPG, PNG และ WEBP" };
 
   const blob = await fetch(input.uri).then((response) => response.blob());
-  if (blob.size > 5 * 1024 * 1024) {
-    return { error: "ขนาดรูปต้องไม่เกิน 5 MB" };
+  if (blob.size > 3 * 1024 * 1024) {
+    return { error: "ขนาดรูปต้องไม่เกิน 3 MB" };
   }
 
-  const path = `${input.userId}/${crypto.randomUUID()}.${extension}`;
-  const { error } = await supabase.storage
-    .from("verification-docs")
-    .upload(path, blob, { contentType: input.mimeType, upsert: false });
-  if (error) {
+  const form = new FormData();
+  form.append("file", blob, `id-card.${extension}`);
+  form.append("mimeType", input.mimeType);
+
+  // เซิร์ฟเวอร์เข้ารหัสไฟล์ก่อนเก็บลง storage
+  const response = await apiFetch("/api/verifications/document", {
+    method: "POST",
+    body: form,
+  });
+
+  if (!response) {
+    return { error: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต" };
+  }
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
     return {
       error:
+        payload?.error ??
         "อัปโหลดเอกสารไม่สำเร็จ — ตรวจสอบว่ารัน SQL ระบบยืนยันตัวตนแล้ว",
     };
   }
-  return { path };
+
+  const payload = (await response.json().catch(() => null)) as {
+    path?: string;
+  } | null;
+  if (!payload?.path) return { error: "อัปโหลดเอกสารไม่สำเร็จ" };
+  return { path: payload.path };
 }
 
 export async function submitProviderVerification(input: {
@@ -721,28 +758,24 @@ export async function submitProviderVerification(input: {
   phone: string;
   idCardPath: string;
 }): Promise<{ error?: string }> {
-  if (input.legalName.trim().length < 3) {
-    return { error: "กรุณากรอกชื่อ-นามสกุลจริง" };
-  }
-  if (!/^[0-9+\-()\s]{8,20}$/.test(input.phone.trim())) {
-    return { error: "กรุณากรอกเบอร์โทรให้ถูกต้อง" };
-  }
-  if (!input.idCardPath.startsWith(`${input.userId}/`)) {
-    return { error: "ไม่พบไฟล์เอกสาร กรุณาอัปโหลดใหม่" };
-  }
-
-  const { error } = await supabase.from("provider_verifications").insert({
-    provider_id: input.userId,
-    legal_name: input.legalName.trim(),
-    phone: input.phone.trim(),
-    id_card_path: input.idCardPath,
+  const response = await apiFetch("/api/verifications", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      legalName: input.legalName,
+      phone: input.phone,
+      idCardPath: input.idCardPath,
+    }),
   });
 
-  if (error) {
-    if (error.code === "23505") {
-      return { error: "มีคำขอที่รอตรวจสอบอยู่แล้ว" };
-    }
-    return { error: "ส่งคำขอไม่สำเร็จ กรุณาลองใหม่" };
+  if (!response) {
+    return { error: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต" };
+  }
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    return { error: payload?.error ?? "ส่งคำขอไม่สำเร็จ กรุณาลองใหม่" };
   }
   return {};
 }

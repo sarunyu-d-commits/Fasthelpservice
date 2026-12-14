@@ -14,10 +14,10 @@ import {
 } from "react-native";
 
 import {
+  fetchChatImageHeaders,
   fetchChatImageUrl,
   fetchMessages,
   markChatRead,
-  normalizeMessage,
   sendMessage,
   uploadChatImage,
   type ChatMessageInput,
@@ -67,6 +67,10 @@ export function ChatBox({
   const [error, setError] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const [imageHeaders, setImageHeaders] = useState<Record<
+    string,
+    string
+  > | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const typingChannel = useRef<TypingChannel | null>(null);
   const typingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -110,8 +114,10 @@ export function ChatBox({
           filter: `booking_id=eq.${bookingId}`,
         },
         (payload) => {
-          setLiveMessages((current) =>
-            mergeMessages(current, [normalizeMessage(payload.new as Record<string, unknown>)]),
+          // payload เป็น ciphertext → ดึงข้อความที่ถอดรหัสแล้วจาก API
+          void payload;
+          void fetchMessages(bookingId).then((latest) =>
+            setLiveMessages((current) => mergeMessages(current, latest)),
           );
         },
       )
@@ -150,6 +156,7 @@ export function ChatBox({
   useEffect(() => {
     if (!isSupabaseConfigured || imagePaths.length === 0) return;
 
+    void fetchChatImageHeaders().then(setImageHeaders);
     void Promise.all(
       imagePaths.map(async (path) => {
         const url = await fetchChatImageUrl(path);
@@ -324,7 +331,10 @@ export function ChatBox({
                   {message.message_type === "image" && message.image_path ? (
                     imageUrls[message.image_path] ? (
                       <Image
-                        source={{ uri: imageUrls[message.image_path] }}
+                        source={{
+                          uri: imageUrls[message.image_path],
+                          headers: imageHeaders ?? undefined,
+                        }}
                         style={styles.image}
                       />
                     ) : (

@@ -29,6 +29,8 @@ NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=xxxx
 NEXT_PUBLIC_PROMPTPAY_ID=0812345678
 NEXT_PUBLIC_PROMPTPAY_NAME=FastHelp
+# คีย์เข้ารหัสข้อมูล (ไม่บังคับใน dev แต่ควรตั้งใน production)
+DATA_ENCRYPTION_KEY=
 ```
 
 จากนั้นรัน `npm run dev` เปิด http://localhost:3000
@@ -65,6 +67,13 @@ NEXT_PUBLIC_PROMPTPAY_NAME=FastHelp
 
 - เลือก "ลูกค้า" หรือ "ผู้ให้บริการ" ตอนสมัคร
 - ผู้ให้บริการควรไปที่ **โปรไฟล์ช่าง** เพื่อเลือกบริการที่รับและพื้นที่ให้บริการ
+
+## การเข้ารหัสข้อมูล
+
+ข้อความแชท ข้อมูลบัตรประชาชน และไฟล์เอกสารยืนยันตัวตนถูกเข้ารหัสด้วย
+AES-256-GCM ก่อนบันทึก (ฝั่งเซิร์ฟเวอร์) ตั้งค่า `DATA_ENCRYPTION_KEY` ใน `.env.local`
+และ Vercel ก่อนใช้งานจริง — ดูวิธีสร้าง/หมุนคีย์และข้อจำกัดได้ที่
+[`docs/ENCRYPTION.md`](docs/ENCRYPTION.md)
 
 ## ชำระเงิน (เดโม)
 

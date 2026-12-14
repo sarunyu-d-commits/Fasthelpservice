@@ -1,19 +1,16 @@
 "use server";
 
-import { getAuthContext, normalizeMessage } from "@/lib/data";
-import { isValidCoordinate, locationExpiresAt } from "@/lib/location";
-import { sendPushToUser } from "@/lib/push";
+import { getAuthContext, getMessages } from "@/lib/data";
+import {
+  insertChatMessage,
+  type ChatBooking,
+  type ChatMessageInput,
+} from "@/lib/chat-core";
+import { encryptFile } from "@/lib/crypto";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import type { Message } from "@/lib/types";
 
-export interface ChatMessageInput {
-  bookingId: string;
-  body?: string;
-  type?: "text" | "location" | "image";
-  latitude?: number | null;
-  longitude?: number | null;
-  imagePath?: string | null;
-}
+export type { ChatMessageInput };
 
 const NOT_CONFIGURED = "ยังไม่ได้ตั้งค่า Supabase";
 
@@ -32,13 +29,16 @@ async function requireParticipant(bookingId: string) {
 
   if (
     !booking ||
-    (booking.customer_id !== auth.user.id &&
-      booking.provider_id !== auth.user.id)
+    (booking.customer_id !== auth.user.id && booking.provider_id !== auth.user.id)
   ) {
-    return { error: "คุณไม่มีสิทธิ์ในแชทนี้" } as const;
+    return { error: "คุณไม่มีสิทธิ์เข้าถึงแชทนี้" } as const;
   }
 
-  return { supabase, userId: auth.user.id, booking } as const;
+  return {
+    supabase,
+    userId: auth.user.id,
+    booking: booking as ChatBooking,
+  } as const;
 }
 
 export async function sendMessage(
@@ -49,75 +49,72 @@ export async function sendMessage(
 
   const participant = await requireParticipant(bookingId);
   if ("error" in participant) return { error: participant.error };
-  const { supabase, userId, booking } = participant;
 
-  const type = input.type ?? "text";
-  const body = String(input.body ?? "").trim().slice(0, 2000);
-
-  if (type === "text" && !body) {
-    return { error: "กรุณาพิมพ์ข้อความ" };
-  }
-
-  let latitude: number | null = null;
-  let longitude: number | null = null;
-  let expiresAt: string | null = null;
-  let imagePath: string | null = null;
-
-  if (type === "location") {
-    latitude = input.latitude ?? null;
-    longitude = input.longitude ?? null;
-    if (!isValidCoordinate(latitude, longitude)) {
-      return { error: "พิกัดไม่ถูกต้อง" };
-    }
-    expiresAt = locationExpiresAt();
-  }
-
-  if (type === "image") {
-    imagePath = input.imagePath ?? null;
-    if (
-      !imagePath ||
-      !imagePath.startsWith(`${bookingId}/${userId}/`) ||
-      imagePath.includes("..")
-    ) {
-      return { error: "ไฟล์รูปภาพไม่ถูกต้อง" };
-    }
-  }
-
-  const { data, error } = await supabase
-    .from("messages")
-    .insert({
-      booking_id: bookingId,
-      sender_id: userId,
-      body: type === "text" ? body : body.slice(0, 2000),
-      message_type: type,
-      latitude,
-      longitude,
-      location_label: type === "location" ? body || null : null,
-      image_path: imagePath,
-      expires_at: expiresAt,
-    })
-    .select("*")
-    .single();
-
-  if (error) return { error: error.message };
-
-  const recipientId =
-    booking.customer_id === userId ? booking.provider_id : booking.customer_id;
-  const preview =
-    type === "text"
-      ? body.slice(0, 120)
-      : type === "image"
-        ? "ส่งรูปภาพในแชท"
-        : "ส่งตำแหน่งในแชท";
-  await sendPushToUser(
-    recipientId,
-    "ข้อความใหม่จาก FastHelp",
-    preview,
-    `/bookings/${bookingId}`,
+  return insertChatMessage(
+    participant.supabase,
+    participant.userId,
+    participant.booking,
+    { ...input, bookingId },
   );
+}
 
-  // คืนแถวที่เพิ่ง insert ให้ client แสดงทันที ไม่ต้องรอ realtime มาอีกรอบ
-  return { message: normalizeMessage(data as Record<string, unknown>) };
+/**
+ * Chat text is encrypted at rest, so the browser cannot read it straight from
+ * Supabase. Realtime events are used as a signal and the client re-fetches the
+ * decrypted messages through this server action instead.
+ */
+export async function loadMessages(
+  bookingId: string,
+): Promise<{ error?: string; messages?: Message[] }> {
+  const participant = await requireParticipant(bookingId);
+  if ("error" in participant) return { error: participant.error };
+
+  return { messages: await getMessages(bookingId) };
+}
+
+const CHAT_IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+const MAX_CHAT_IMAGE_BYTES = 3 * 1024 * 1024;
+
+/** Encrypts a chat image before it is written to the private bucket. */
+export async function uploadChatImage(
+  formData: FormData,
+): Promise<{ path?: string; error?: string }> {
+  const bookingId = String(formData.get("booking_id") ?? "");
+  if (!bookingId) return { error: "ไม่พบรายการจอง" };
+
+  const participant = await requireParticipant(bookingId);
+  if ("error" in participant) return { error: participant.error };
+
+  const file = formData.get("file");
+  if (!(file instanceof File)) return { error: "ไม่พบไฟล์รูปภาพ" };
+
+  const extension = CHAT_IMAGE_TYPES[file.type];
+  if (!extension) return { error: "รองรับเฉพาะรูปภาพ JPG, PNG และ WEBP" };
+  if (file.size === 0) return { error: "ไฟล์รูปภาพว่างเปล่า" };
+  if (file.size > MAX_CHAT_IMAGE_BYTES) {
+    return { error: "ขนาดรูปต้องไม่เกิน 3 MB" };
+  }
+
+  const encrypted = await encryptFile(
+    new Uint8Array(await file.arrayBuffer()),
+    file.type,
+  );
+  const path = `${bookingId}/${participant.userId}/${crypto.randomUUID()}.${extension}.enc`;
+
+  const { error } = await participant.supabase.storage
+    .from("chat-images")
+    .upload(path, encrypted, {
+      cacheControl: "3600",
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (error) return { error: "อัปโหลดรูปไม่สำเร็จ กรุณาลองใหม่" };
+  return { path };
 }
 
 export async function markChatRead(

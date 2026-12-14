@@ -3,17 +3,19 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import {
   submitProviderVerification,
+  uploadVerificationDocument,
   type VerificationFormState,
 } from "@/app/actions/verification";
 import { BadgeCheckIcon, ClockIcon, ShieldIcon } from "@/components/icons";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { compressImageFile } from "@/lib/image-compress";
 import type { ProviderVerification } from "@/lib/types";
 import { formatDateTime } from "@/lib/format";
 import { Alert, SubmitButton, inputClass, labelClass } from "./form";
 
 const initialState: VerificationFormState = {};
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 3 * 1024 * 1024;
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
+const MAX_EDGE = 1600;
 
 const STEPS = [
   { title: "กรอกข้อมูล", detail: "ชื่อ-นามสกุลจริงและเบอร์โทรที่ติดต่อได้" },
@@ -31,11 +33,9 @@ function StatusRow({ label, value }: { label: string; value: string }) {
 }
 
 export function ProviderVerificationCard({
-  userId,
   isVerified,
   verification,
 }: {
-  userId: string;
   isVerified: boolean;
   verification: ProviderVerification | null;
 }) {
@@ -69,11 +69,7 @@ export function ProviderVerificationCard({
       return;
     }
     if (file.size > MAX_BYTES) {
-      setUploadError("รูปบัตรประชาชนต้องมีขนาดไม่เกิน 5MB");
-      return;
-    }
-    if (!isSupabaseConfigured()) {
-      setUploadError("ยังไม่ได้ตั้งค่า Supabase");
+      setUploadError("รูปบัตรประชาชนต้องมีขนาดไม่เกิน 3MB");
       return;
     }
 
@@ -82,23 +78,32 @@ export function ProviderVerificationCard({
 
     startUpload(async () => {
       try {
-        const supabase = createClient();
-        const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-        const path = `${userId}/${crypto.randomUUID()}.${ext}`;
-
-        const { error } = await supabase.storage
-          .from("verification-docs")
-          .upload(path, file, { cacheControl: "3600", upsert: false });
-
-        if (error) {
-          setUploadError(
-            "อัปโหลดเอกสารไม่สำเร็จ — ตรวจสอบว่ารัน SQL ระบบยืนยันตัวตนแล้ว",
-          );
+        const payload = await compressImageFile(file, {
+          maxBytes: 900 * 1024,
+          maxEdge: MAX_EDGE,
+        });
+        if (payload.size > MAX_BYTES) {
+          setUploadError("รูปมีขนาดใหญ่เกินไป กรุณาถ่ายใหม่หรือเลือกไฟล์ที่เล็กลง");
           URL.revokeObjectURL(localPreview);
           return;
         }
 
-        setDocumentPath(path);
+        const form = new FormData();
+        form.append(
+          "file",
+          payload,
+          payload.type === "image/png" ? "id-card.png" : "id-card.jpg",
+        );
+
+        // เซิร์ฟเวอร์เข้ารหัสไฟล์ก่อนอัปโหลดขึ้น storage
+        const result = await uploadVerificationDocument(form);
+        if (result.error || !result.path) {
+          setUploadError(result.error ?? "อัปโหลดเอกสารไม่สำเร็จ");
+          URL.revokeObjectURL(localPreview);
+          return;
+        }
+
+        setDocumentPath(result.path);
         setPreviewUrl((current) => {
           if (current) URL.revokeObjectURL(current);
           return localPreview;
@@ -302,7 +307,7 @@ export function ProviderVerificationCard({
                       : "แนบรูปถ่ายบัตรประชาชน (ด้านหน้า)"}
                 </p>
                 <p className="mt-0.5">
-                  JPG, PNG หรือ WebP ไม่เกิน 5MB · เก็บเป็นเอกสารส่วนตัว
+                  JPG, PNG หรือ WebP ไม่เกิน 3MB · เก็บเป็นเอกสารส่วนตัว
                 </p>
                 {uploadError ? (
                   <p className="mt-1 text-rose-600">{uploadError}</p>

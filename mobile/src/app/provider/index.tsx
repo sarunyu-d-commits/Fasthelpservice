@@ -49,7 +49,7 @@ export default function ProviderDashboardScreen() {
         fetchProviderProfile(user.id),
         fetchProviderServiceIds(user.id),
         fetchProviderReviews(user.id),
-        fetchMyProviderVerification(user.id),
+        fetchMyProviderVerification(),
       ]);
     const unread = await fetchUnreadCounts(
       myJobs.map((job) => job.id),

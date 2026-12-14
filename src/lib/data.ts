@@ -1,6 +1,8 @@
 import { cache } from "react";
 import { createClient, isSupabaseConfigured } from "./supabase/server";
 import { createPublicClient } from "./supabase/public";
+import { normalizeMessage } from "./message-utils";
+import { decryptMessageRow, decryptVerificationRow } from "./secure-fields";
 import { SEED_SERVICES } from "./seed-services";
 import type {
   AppReview,
@@ -282,18 +284,7 @@ export async function getBookingById(
   }
 }
 
-export function normalizeMessage(row: Record<string, unknown>): Message {
-  return {
-    ...(row as unknown as Message),
-    message_type: (row.message_type as Message["message_type"]) ?? "text",
-    body: typeof row.body === "string" ? row.body : "",
-    latitude: (row.latitude as number | null) ?? null,
-    longitude: (row.longitude as number | null) ?? null,
-    location_label: (row.location_label as string | null) ?? null,
-    image_path: (row.image_path as string | null) ?? null,
-    expires_at: (row.expires_at as string | null) ?? null,
-  };
-}
+export { normalizeMessage };
 
 export async function getMessages(bookingId: string): Promise<Message[]> {
   if (!isSupabaseConfigured()) return [];
@@ -307,13 +298,16 @@ export async function getMessages(bookingId: string): Promise<Message[]> {
       .order("created_at", { ascending: true });
 
     if (error || !data) return [];
-    return (data as Record<string, unknown>[])
-      .map(normalizeMessage)
-      .sort(
-        (a, b) =>
-          new Date(a.created_at).getTime() - new Date(b.created_at).getTime() ||
-          a.id.localeCompare(b.id),
-      );
+    const messages = await Promise.all(
+      (data as Record<string, unknown>[])
+        .map(normalizeMessage)
+        .map(decryptMessageRow),
+    );
+    return messages.sort(
+      (a, b) =>
+        new Date(a.created_at).getTime() - new Date(b.created_at).getTime() ||
+        a.id.localeCompare(b.id),
+    );
   } catch {
     return [];
   }
@@ -744,7 +738,9 @@ export async function getMyProviderVerification(
       .maybeSingle();
 
     if (error) return null;
-    return (data as ProviderVerification | null) ?? null;
+    return data
+      ? decryptVerificationRow(data as ProviderVerification)
+      : null;
   } catch {
     return null;
   }
@@ -767,14 +763,16 @@ export async function getPendingProviderVerifications(): Promise<
 
     if (error || !data) return [];
 
-    return await Promise.all(
+    return Promise.all(
       (data as (ProviderVerification & {
         provider: Pick<Profile, "full_name" | "phone" | "avatar_url"> | null;
       })[]).map(async (row) => {
-        const { data: signed } = await supabase.storage
-          .from("verification-docs")
-          .createSignedUrl(row.id_card_path, 60 * 30);
-        return { ...row, documentUrl: signed?.signedUrl ?? null };
+        // Documents are encrypted at rest, so they can only be streamed by an
+        // authenticated admin through our own route (no public signed URL).
+        return {
+          ...(await decryptVerificationRow(row)),
+          documentUrl: `/api/verifications/document?id=${encodeURIComponent(row.id)}`,
+        };
       }),
     );
   } catch {

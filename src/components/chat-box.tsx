@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  loadMessages,
   markChatRead,
   sendMessage,
+  uploadChatImage,
   type ChatMessageInput,
 } from "@/app/actions/messages";
 import { GoogleMap } from "@/components/google-map";
-import { sendMessageDirect } from "@/lib/chat-send";
 import { formatTime } from "@/lib/format";
+import { compressImageFile } from "@/lib/image-compress";
 import {
   googleMapsLink,
   isLocationExpired,
@@ -77,7 +79,6 @@ export function ChatBox({
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const [readOverrides, setReadOverrides] = useState<Record<string, string>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
   const typingChannel = useRef<TypingChannel | null>(null);
@@ -124,13 +125,11 @@ export function ChatBox({
     // โหลดข้อความ/สถานะอ่านที่อาจพลาดไปตอน tab inactive หรือ realtime ไม่ส่ง event
     // (fallback นี้ทำให้แชทยังใช้งานได้แม้ตารางยังไม่ได้อยู่ใน publication ของ DB)
     async function refreshMessages() {
-      const { data } = await supabase
-        .from("messages")
-        .select("*")
-        .eq("booking_id", bookingId);
-      if (data?.length) {
+      // ข้อความถูกเข้ารหัสในฐานข้อมูล → ต้องถอดรหัสผ่าน server action เท่านั้น
+      const result = await loadMessages(bookingId);
+      if (result.messages?.length) {
         setIncoming((current) => {
-          const merged = mergeMessages(current, data as Message[]);
+          const merged = mergeMessages(current, result.messages!);
           const unchanged =
             merged.length === current.length &&
             merged.every((message, index) => message.id === current[index].id);
@@ -179,12 +178,9 @@ export function ChatBox({
           filter: `booking_id=eq.${bookingId}`,
         },
         (payload) => {
-          setIncoming((current) => {
-            const message = payload.new as Message;
-            return current.some((item) => item.id === message.id)
-              ? current
-              : [...current, message];
-          });
+          // payload เป็น ciphertext — ใช้เป็นสัญญาณให้ดึงข้อความที่ถอดรหัสแล้ว
+          void payload;
+          void refreshMessages();
         },
       )
       .subscribe((status) => {
@@ -252,33 +248,18 @@ export function ChatBox({
     void markChatRead(bookingId);
   }, [messages, bookingId]);
 
-  // ใช้ string เป็น dependency เพื่อไม่ให้ sign รูปซ้ำทุกครั้งที่มีข้อความใหม่
+  // ใช้ string เป็น dependency เพื่อไม่ให้สร้าง URL ซ้ำทุกครั้งที่มีข้อความใหม่
   const imageKey = imagePaths.join("|");
-  useEffect(() => {
-    if (!isSupabaseConfigured() || !imageKey) return;
-    const supabase = createClient();
-    const paths = imageKey.split("|");
-
-    void Promise.all(
-      paths.map(async (path) => {
-        const { data } = await supabase.storage
-          .from("chat-images")
-          .createSignedUrl(path, 60 * 60);
-        return [path, data?.signedUrl ?? ""] as const;
-      }),
-    ).then((entries) => {
-      setImageUrls((current) => {
-        const next = { ...current };
-        let changed = false;
-        for (const [path, url] of entries) {
-          if (url && next[path] !== url) {
-            next[path] = url;
-            changed = true;
-          }
-        }
-        return changed ? next : current;
-      });
-    });
+  const imageUrls = useMemo(() => {
+    if (!imageKey) return {} as Record<string, string>;
+    return Object.fromEntries(
+      imageKey
+        .split("|")
+        .map((path) => [
+          path,
+          `/api/chat-image?path=${encodeURIComponent(path)}`,
+        ]),
+    ) as Record<string, string>;
   }, [imageKey]);
 
   function notifyTyping() {
@@ -313,22 +294,13 @@ export function ChatBox({
     // แสดงทันทีก่อนรอ server + realtime
     setIncoming((current) => mergeMessages(current, [pending]));
 
-    // ส่งตรง Supabase ก่อน (1 hop) ถ้า RLS/session ยังไม่พร้อมค่อย fallback ไป server action
-    let result = await sendMessageDirect({
+    // ส่งผ่าน server action เพื่อเข้ารหัสข้อความก่อนบันทึก
+    const result = await sendMessage({
       ...extra,
       bookingId,
-      senderId: currentUserId,
       body: value,
       type,
     });
-    if (result.error) {
-      result = await sendMessage({
-        ...extra,
-        bookingId,
-        body: value,
-        type,
-      });
-    }
     setSending(false);
 
     if (result.error) {
@@ -360,28 +332,32 @@ export function ChatBox({
       setError("ขนาดรูปต้องไม่เกิน 5 MB");
       return;
     }
-    if (!isSupabaseConfigured()) {
-      setError("ยังไม่ได้ตั้งค่า Supabase");
-      return;
-    }
 
     setUploading(true);
     setError(null);
-    const supabase = createClient();
-    const extension = file.type.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg";
-    const path = `${bookingId}/${currentUserId}/${crypto.randomUUID()}.${extension}`;
-    const { error: uploadError } = await supabase.storage
-      .from("chat-images")
-      .upload(path, file, { contentType: file.type });
 
-    if (uploadError) {
-      setUploading(false);
-      setError(`อัปโหลดรูปไม่สำเร็จ: ${uploadError.message}`);
+    const payload = await compressImageFile(file, {
+      maxBytes: 900 * 1024,
+      maxEdge: 1600,
+    });
+    const form = new FormData();
+    form.append("booking_id", bookingId);
+    form.append(
+      "file",
+      payload,
+      payload.type === "image/png" ? "chat.png" : "chat.jpg",
+    );
+
+    // เซิร์ฟเวอร์เข้ารหัสรูปก่อนเก็บลง storage
+    const uploaded = await uploadChatImage(form);
+    setUploading(false);
+
+    if (uploaded.error || !uploaded.path) {
+      setError(uploaded.error ?? "อัปโหลดรูปไม่สำเร็จ");
       return;
     }
 
-    setUploading(false);
-    await submit("", "image", { imagePath: path });
+    await submit("", "image", { imagePath: uploaded.path });
   }
 
   function handleLocation() {
