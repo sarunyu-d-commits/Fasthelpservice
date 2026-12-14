@@ -285,3 +285,13 @@ export function ToolsIcon(props: IconProps) {
     </Outline>
   );
 }
+
+export function DownloadIcon(props: IconProps) {
+  return (
+    <Outline {...props}>
+      <path d="M12 3.75v11.5" />
+      <path d="M7.5 11.25L12 15.75l4.5-4.5" />
+      <path d="M4.5 20.25h15" />
+    </Outline>
+  );
+}

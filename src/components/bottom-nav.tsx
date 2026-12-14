@@ -7,6 +7,7 @@ import { isAuthPath } from "@/lib/navigation";
 import { useAuth } from "./auth-provider";
 import {
   CalendarIcon,
+  DownloadIcon,
   GridIcon,
   HomeIcon,
   ShieldIcon,
@@ -18,6 +19,7 @@ const customerItems = [
   { href: "/", label: "หน้าแรก", Icon: HomeIcon },
   { href: "/services", label: "บริการ", Icon: GridIcon },
   { href: "/bookings", label: "การจอง", Icon: CalendarIcon },
+  { href: "/download", label: "โหลดแอป", Icon: DownloadIcon },
   { href: "/account", label: "บัญชี", Icon: UserIcon },
 ];
 

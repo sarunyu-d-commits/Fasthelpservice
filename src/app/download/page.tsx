@@ -4,6 +4,7 @@ import { DownloadQR } from "@/components/download-qr";
 import {
   ArrowRightIcon,
   CheckIcon,
+  DownloadIcon,
   ShieldIcon,
   SparklesIcon,
 } from "@/components/icons";
@@ -244,25 +245,6 @@ export default function DownloadPage() {
         </div>
       </section>
     </div>
-  );
-}
-
-function DownloadIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-4"
-      aria-hidden
-    >
-      <path d="M12 3v12" />
-      <path d="m7 11 5 5 5-5" />
-      <path d="M5 21h14" />
-    </svg>
   );
 }
 
