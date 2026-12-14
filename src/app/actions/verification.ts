@@ -36,7 +36,7 @@ export async function submitProviderVerification(
   if (!PHONE_PATTERN.test(phone)) {
     return { error: "กรุณากรอกเบอร์โทรให้ถูกต้อง" };
   }
-  if (!idCardPath.startsWith(`${auth.user.id}/`)) {
+  if (!idCardPath.startsWith(`${auth.user.id}/`) || idCardPath.includes("..")) {
     return { error: "ไม่พบไฟล์เอกสาร กรุณาอัปโหลดใหม่" };
   }
 
