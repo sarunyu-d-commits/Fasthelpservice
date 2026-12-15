@@ -36,7 +36,7 @@ export default function ServiceDetailScreen() {
     reload,
   } = useAsyncData(() => fetchServiceBySlug(slug));
 
-  if (loading || authLoading) return <LoadingView />;
+  if ((loading && !service) || authLoading) return <LoadingView />;
 
   if (!service) {
     return (

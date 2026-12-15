@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from "expo-router";
+﻿import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Pressable,
@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 
+import { AvatarUpload } from "@/components/avatar-upload";
 import {
   AlertBox,
   Button,
@@ -97,7 +98,7 @@ function ProviderProfileForm({
         label="แนะนำตัว"
         value={bio}
         onChangeText={setBio}
-        placeholder="เล่าประสบการณ์และความถนัดของคุณ"
+        placeholder="เล่าประสบการณ์และจุดเด่นของคุณ"
         multiline
         numberOfLines={3}
         textAlignVertical="top"
@@ -123,7 +124,7 @@ function ProviderProfileForm({
         <View style={styles.switchText}>
           <Text style={styles.switchTitle}>เปิดรับงานใหม่</Text>
           <Text style={styles.switchHint}>
-            ปิดไว้ชั่วคราวเมื่อไม่สะดวกรับงาน
+            ปิดไว้ถ้าตอนนี้ยังไม่พร้อมรับงาน
           </Text>
         </View>
         <Switch
@@ -134,7 +135,7 @@ function ProviderProfileForm({
         />
       </View>
 
-      <Text style={styles.label}>บริการที่ให้</Text>
+      <Text style={styles.label}>บริการที่รับ</Text>
       <View style={styles.services}>
         {services.map((service) => {
           const active = selected.has(service.id);
@@ -163,7 +164,7 @@ function ProviderProfileForm({
 
 export default function ProviderProfileScreen() {
   const router = useRouter();
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, refreshProfile } = useAuth();
 
   const { data, loading, reload } = useAsyncData(async () => {
     if (!user) return null;
@@ -188,16 +189,38 @@ export default function ProviderProfileScreen() {
   if (profile?.role !== "provider") return <Redirect href="/bookings" />;
   if (loading || !data) return <LoadingView />;
 
+  const displayName = profile.full_name || user.email || "ช่าง";
+  const initial = displayName.charAt(0).toUpperCase();
+
   return (
     <Screen>
       <Pressable onPress={() => router.back()} style={styles.backButton}>
-        <Text style={styles.backText}>‹ กลับไปแดชบอร์ด</Text>
+        <Text style={styles.backText}>← กลับไปแดชบอร์ด</Text>
       </Pressable>
 
       <Text style={styles.title}>โปรไฟล์ผู้ให้บริการ</Text>
       <Text style={styles.subtitle}>
-        ข้อมูลนี้จะแสดงให้ลูกค้าเห็นเมื่อคุณรับงาน
+        ข้อมูลนี้ช่วยให้ลูกค้าไว้วางใจคุณมากขึ้น
       </Text>
+
+      <Card style={styles.avatarCard}>
+        <View style={styles.avatarRow}>
+          <AvatarUpload
+            userId={user.id}
+            currentUrl={profile.avatar_url ?? null}
+            initial={initial}
+            onUploaded={() => {
+              void refreshProfile();
+            }}
+          />
+          <View style={styles.avatarTextWrap}>
+            <Text style={styles.avatarName}>{displayName}</Text>
+            <Text style={styles.avatarHint}>
+              เพิ่มรูปโปรไฟล์เพื่อให้ลูกค้ารู้จักคุณ
+            </Text>
+          </View>
+        </View>
+      </Card>
 
       <View style={styles.verificationWrap}>
         <ProviderVerificationCard
@@ -240,6 +263,28 @@ const styles = StyleSheet.create({
     marginTop: 2,
     fontSize: 13,
     lineHeight: 19,
+    color: colors.slate500,
+  },
+  avatarCard: {
+    marginTop: spacing.md,
+  },
+  avatarRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  avatarTextWrap: {
+    flex: 1,
+    gap: 4,
+  },
+  avatarName: {
+    fontSize: 16,
+    fontWeight: font.bold,
+    color: colors.ink,
+  },
+  avatarHint: {
+    fontSize: 12,
+    lineHeight: 18,
     color: colors.slate500,
   },
   verificationWrap: {

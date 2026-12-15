@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+﻿import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export function useAsyncData<T>(loader: () => Promise<T>) {
@@ -8,6 +8,7 @@ export function useAsyncData<T>(loader: () => Promise<T>) {
   }, [loader]);
 
   const [data, setData] = useState<T | null>(null);
+  const dataRef = useRef<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,6 +17,7 @@ export function useAsyncData<T>(loader: () => Promise<T>) {
     setError(null);
     try {
       const result = await loaderRef.current();
+      dataRef.current = result;
       setData(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -24,14 +26,14 @@ export function useAsyncData<T>(loader: () => Promise<T>) {
     }
   }, []);
 
-  // ใช้กับ realtime/polling: อัปเดตข้อมูลเบื้องหลังโดยไม่ให้จอกระพริบ
+  // �1��,S�1%�,?�,�,s realtime/polling: �,-�,�,>�1?�,"�,�,,�1%�,-�,��,1�,��1?�,s�,��1%�,-�,؅,��,��,�,؅1,�,"�,��1,�,��1^�1��,��1%�,^�,-�,?�,��,��,z�,��,'�,s
   const refresh = useCallback(() => {
     void reload({ silent: true });
   }, [reload]);
 
   useFocusEffect(
     useCallback(() => {
-      void reload();
+      void reload({ silent: dataRef.current !== null });
     }, [reload]),
   );
 

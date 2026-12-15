@@ -804,6 +804,45 @@ export async function submitReview(input: {
   return {};
 }
 
+export async function uploadAvatar(input: {
+  userId: string;
+  uri: string;
+  mimeType: string;
+}): Promise<{ url?: string; error?: string }> {
+  const extension = CHAT_IMAGE_EXTENSIONS[input.mimeType];
+  if (!extension) return { error: "??????????????? JPG, PNG ???? WEBP" };
+
+  const blob = await fetch(input.uri).then((response) => response.blob());
+  if (blob.size > 2 * 1024 * 1024) {
+    return { error: "?????????????????? 2 MB" };
+  }
+
+  const path = `${input.userId}/${Date.now()}.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from("avatars")
+    .upload(path, blob, {
+      contentType: input.mimeType,
+      cacheControl: "3600",
+      upsert: false,
+    });
+
+  if (uploadError) {
+    return { error: "??????????????????? ????????????" };
+  }
+
+  const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
+  const avatarUrl = urlData.publicUrl;
+  const { error: updateError } = await supabase
+    .from("profiles")
+    .update({ avatar_url: avatarUrl })
+    .eq("id", input.userId);
+
+  if (updateError) {
+    return { error: "????????????????????????? ????????????" };
+  }
+
+  return { url: avatarUrl };
+}
 export async function updateProfile(
   userId: string,
   fullName: string,

@@ -1,7 +1,8 @@
-import { Redirect, useRouter } from "expo-router";
+﻿import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { AvatarUpload } from "@/components/avatar-upload";
 import {
   AlertBox,
   Button,
@@ -47,7 +48,7 @@ function AccountForm({
       setError(result.error);
       return;
     }
-    setMessage("บันทึกข้อมูลเรียบร้อยแล้ว");
+    setMessage("อัปเดตข้อมูลเรียบร้อยแล้ว");
     await onSaved();
   }
 
@@ -90,7 +91,7 @@ function PasswordForm() {
       return;
     }
     if (password !== confirm) {
-      setError("รหัสผ่านทั้งสองช่องไม่ตรงกัน");
+      setError("รหัสผ่านยืนยันไม่ตรงกัน");
       return;
     }
     setSaving(true);
@@ -148,6 +149,7 @@ export default function AccountScreen() {
 
   const displayName = profile?.full_name || user.email || "ผู้ใช้";
   const roleLabel = ROLE_LABEL[profile?.role ?? "customer"] ?? "ลูกค้า";
+  const initial = displayName.charAt(0).toUpperCase();
 
   async function handleSignOut() {
     await signOut();
@@ -157,11 +159,14 @@ export default function AccountScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {displayName.charAt(0).toUpperCase()}
-          </Text>
-        </View>
+        <AvatarUpload
+          userId={user.id}
+          currentUrl={profile?.avatar_url ?? null}
+          initial={initial}
+          onUploaded={() => {
+            void refreshProfile();
+          }}
+        />
         <View style={styles.headerBody}>
           <Text style={styles.name}>{displayName}</Text>
           <Text style={styles.email}>{user.email}</Text>
@@ -202,9 +207,9 @@ export default function AccountScreen() {
 
       {profile?.role === "admin" ? (
         <Card style={styles.gap}>
-          <Text style={styles.sectionTitle}>สำหรับผู้ดูแล</Text>
+          <Text style={styles.sectionTitle}>สำหรับแอดมิน</Text>
           <Button
-            title="หน้าผู้ดูแลระบบ"
+            title="หลังบ้านแอดมิน"
             variant="secondary"
             onPress={() => router.push("/admin")}
           />
@@ -244,19 +249,6 @@ const styles = StyleSheet.create({
     borderColor: colors.blue100,
     backgroundColor: colors.blue50,
     padding: spacing.lg,
-  },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.full,
-    backgroundColor: colors.blue600,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: {
-    fontSize: 24,
-    fontWeight: font.extrabold,
-    color: colors.white,
   },
   headerBody: {
     flex: 1,
