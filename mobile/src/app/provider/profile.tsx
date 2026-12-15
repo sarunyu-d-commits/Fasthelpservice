@@ -1,4 +1,4 @@
-﻿import { Redirect, useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Pressable,

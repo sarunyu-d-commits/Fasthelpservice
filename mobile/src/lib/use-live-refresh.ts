@@ -22,7 +22,9 @@ export function useLiveRefresh(
 ) {
   const { filter, intervalMs = 15000, enabled = true } = options ?? {};
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
   const inFlightRef = useRef(false);
 
   useEffect(() => {
