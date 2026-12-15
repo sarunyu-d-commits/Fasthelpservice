@@ -21,6 +21,11 @@ jobs:
     defaults:
       run:
         working-directory: mobile
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL || 'https://fasthelp-kappa.vercel.app' }}
+      EXPO_PUBLIC_PROMPTPAY_ID: ${{ secrets.EXPO_PUBLIC_PROMPTPAY_ID }}
 
     steps:
       - name: Checkout
