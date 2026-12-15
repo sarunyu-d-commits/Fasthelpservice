@@ -77,12 +77,14 @@ jobs:
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: fasthelp-android-apk
           path: mobile/dist/fasthelp.apk
           if-no-files-found: error
 
       - name: Publish download release
+        if: always() && hashFiles('mobile/dist/fasthelp.apk') != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: mobile-latest
