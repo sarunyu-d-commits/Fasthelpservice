@@ -36,14 +36,18 @@ const API_BASE = (
 async function apiFetch(
   path: string,
   init: RequestInit = {},
+  timeoutMs = 12000,
 ): Promise<Response | null> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) return null;
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(`${API_BASE}${path}`, {
       ...init,
+      signal: controller.signal,
       headers: {
         ...((init.headers as Record<string, string> | undefined) ?? {}),
         Authorization: `Bearer ${token}`,
@@ -51,6 +55,8 @@ async function apiFetch(
     });
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

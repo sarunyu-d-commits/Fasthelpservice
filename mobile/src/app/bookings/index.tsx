@@ -34,7 +34,7 @@ export default function BookingsScreen() {
 
   useLiveRefresh("bookings", refresh, {
     filter: user ? `customer_id=eq.${user.id}` : undefined,
-    intervalMs: 5_000,
+    intervalMs: 15000,
     enabled: Boolean(user),
   });
 

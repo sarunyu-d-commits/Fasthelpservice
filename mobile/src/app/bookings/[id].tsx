@@ -74,7 +74,7 @@ export default function BookingDetailScreen() {
 
   useLiveRefresh("bookings", refresh, {
     filter: id ? `id=eq.${id}` : undefined,
-    intervalMs: 4_000,
+    intervalMs: 10000,
     enabled:
       Boolean(id) &&
       data?.booking.status !== "completed" &&

@@ -50,7 +50,7 @@ export default function ProviderJobScreen() {
 
   useLiveRefresh("bookings", refresh, {
     filter: id ? `id=eq.${id}` : undefined,
-    intervalMs: 5_000,
+    intervalMs: 10000,
     enabled:
       Boolean(id) &&
       data?.booking.status !== "completed" &&
@@ -59,7 +59,7 @@ export default function ProviderJobScreen() {
 
   useLiveRefresh("reviews", refresh, {
     filter: id ? `booking_id=eq.${id}` : undefined,
-    intervalMs: 10_000,
+    intervalMs: 20000,
     enabled: Boolean(id) && data?.booking.status === "completed",
   });
 

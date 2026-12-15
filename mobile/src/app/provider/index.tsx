@@ -40,17 +40,20 @@ export default function ProviderDashboardScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const { data, loading, error, reload, refresh } = useAsyncData(async () => {
+  const {
+    data,
+    loading,
+    error,
+    reload,
+    refresh: refreshCore,
+  } = useAsyncData(async () => {
     if (!user) return null;
-    const [openJobs, myJobs, provider, serviceIds, reviews, verification] =
-      await Promise.all([
-        fetchOpenJobs(user.id),
-        fetchProviderJobs(user.id),
-        fetchProviderProfile(user.id),
-        fetchProviderServiceIds(user.id),
-        fetchProviderReviews(user.id),
-        fetchMyProviderVerification(),
-      ]);
+    const [openJobs, myJobs, provider, serviceIds] = await Promise.all([
+      fetchOpenJobs(user.id),
+      fetchProviderJobs(user.id),
+      fetchProviderProfile(user.id),
+      fetchProviderServiceIds(user.id),
+    ]);
     const unread = await fetchUnreadCounts(
       myJobs.map((job) => job.id),
       user.id,
@@ -61,13 +64,27 @@ export default function ProviderDashboardScreen() {
       provider,
       serviceIds,
       unread,
-      reviews,
-      verification,
     };
   });
 
+  const {
+    data: extra,
+    refresh: refreshExtra,
+  } = useAsyncData(async () => {
+    if (!user) return { reviews: [], verification: null as Awaited<ReturnType<typeof fetchMyProviderVerification>> };
+    const [reviews, verification] = await Promise.all([
+      fetchProviderReviews(user.id),
+      fetchMyProviderVerification(),
+    ]);
+    return { reviews, verification };
+  });
+
+  const refresh = async () => {
+    await Promise.all([refreshCore(), refreshExtra()]);
+  };
+
   useLiveRefresh("bookings", refresh, {
-    intervalMs: 5_000,
+    intervalMs: 15000,
     enabled: Boolean(user) && profile?.role === "provider",
   });
 
@@ -80,8 +97,9 @@ export default function ProviderDashboardScreen() {
   if (profile?.role !== "provider") return <Redirect href="/bookings" />;
   if (loading || !data) return <LoadingView />;
 
-  const { openJobs, myJobs, provider, serviceIds, unread, reviews, verification } =
-    data;
+  const { openJobs, myJobs, provider, serviceIds, unread } = data;
+  const reviews = extra?.reviews ?? [];
+  const verification = extra?.verification ?? null;
   const activeJobs = myJobs.filter(
     (job) => job.status === "accepted" || job.status === "in_progress",
   );
