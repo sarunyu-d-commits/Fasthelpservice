@@ -925,3 +925,21 @@ export async function setServiceActive(
   if (error) return { error: error.message };
   return {};
 }
+
+
+export async function createCallRoom(
+  bookingId: string,
+): Promise<{ url?: string; error?: string }> {
+  const res = await apiFetch(`/api/call/${encodeURIComponent(bookingId)}`, {
+    method: "POST",
+  });
+  if (!res) return { error: "กรุณาเข้าสู่ระบบก่อน" };
+  const data = (await res.json().catch(() => null)) as
+    | { url?: string; name?: string; error?: string }
+    | null;
+  if (!res.ok) {
+    return { error: data?.error || "ไม่สามารถเริ่มการโทรได้" };
+  }
+  if (!data?.url) return { error: "ไม่พบลิงก์ห้องโทร" };
+  return { url: data.url };
+}

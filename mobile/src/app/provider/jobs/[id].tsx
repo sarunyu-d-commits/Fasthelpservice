@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import { ServiceIcon } from "@/components/service-icon";
 import {
+  createCallRoom,
   fetchBookingById,
   fetchBookingReads,
   fetchMessages,
@@ -36,6 +37,7 @@ export default function ProviderJobScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [callBusy, setCallBusy] = useState(false);
 
   const { data, loading, error, reload, refresh } = useAsyncData(async () => {
     if (!user) return null;
@@ -62,6 +64,18 @@ export default function ProviderJobScreen() {
     intervalMs: 20000,
     enabled: Boolean(id) && data?.booking.status === "completed",
   });
+
+  async function handleInternetCall() {
+    if (!data?.booking) return;
+    setCallBusy(true);
+    const result = await createCallRoom(data.booking.id);
+    setCallBusy(false);
+    if (result.error || !result.url) {
+      setActionError(result.error ?? "ไม่สามารถเริ่มการโทรได้");
+      return;
+    }
+    await Linking.openURL(result.url);
+  }
 
   if (authLoading) return <LoadingView />;
   if (!user) {
@@ -118,7 +132,7 @@ export default function ProviderJobScreen() {
   return (
     <Screen>
       <Pressable onPress={() => router.back()} style={styles.backButton}>
-        <Text style={styles.backText}>‹ กลับไปแดชบอร์ด</Text>
+        <Text style={styles.backText}>← กลับแดชบอร์ด</Text>
       </Pressable>
 
       {error ? <AlertBox>{error}</AlertBox> : null}
@@ -219,15 +233,24 @@ export default function ProviderJobScreen() {
             </Text>
           </View>
         </View>
-        {booking.customer?.phone ? (
+        <View style={styles.callRow}>
           <Button
-            title="โทรหาลูกค้า"
-            variant="secondary"
-            onPress={() =>
-              void Linking.openURL(`tel:${booking.customer?.phone ?? ""}`)
-            }
+            title="โทรผ่านอินเทอร์เน็ต"
+            onPress={() => void handleInternetCall()}
+            loading={callBusy}
+            style={styles.callBtn}
           />
-        ) : null}
+          {booking.customer?.phone ? (
+            <Button
+              title="โทรหาลูกค้า"
+              variant="secondary"
+              onPress={() =>
+                void Linking.openURL(`tel:${booking.customer?.phone ?? ""}`)
+              }
+              style={styles.callBtn}
+            />
+          ) : null}
+        </View>
       </Card>
 
       {booking.review ? (
@@ -247,15 +270,13 @@ export default function ProviderJobScreen() {
           {booking.review.comment ? (
             <Text style={styles.reviewText}>{booking.review.comment}</Text>
           ) : (
-            <Text style={styles.muted}>ไม่ได้ระบุความคิดเห็น</Text>
+            <Text style={styles.muted}>ลูกค้าไม่ได้เขียนความคิดเห็นเพิ่มเติม</Text>
           )}
         </Card>
       ) : booking.status === "completed" ? (
         <Card style={styles.gap}>
           <Text style={styles.sectionTitle}>รีวิวจากลูกค้า</Text>
-          <Text style={styles.muted}>
-            งานนี้เสร็จสิ้นแล้ว — รอลูกค้าให้คะแนน
-          </Text>
+          <Text style={styles.muted}>ยังไม่มีข้อมูล</Text>
         </Card>
       ) : null}
 
@@ -279,10 +300,7 @@ export default function ProviderJobScreen() {
             งานนี้เสร็จสิ้นแล้ว ขอบคุณสำหรับการให้บริการ
           </Text>
         ) : (
-          <Text style={styles.muted}>
-            สถานะปัจจุบัน:{" "}
-            {booking.status === "cancelled" ? "ยกเลิก" : "รอดำเนินการ"}
-          </Text>
+          <Text style={styles.muted}>ยังไม่มีข้อมูล</Text>
         )}
       </Card>
     </Screen>
@@ -386,6 +404,15 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
     color: colors.ink,
     marginBottom: spacing.sm,
+  },
+  callRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  callBtn: {
+    flexGrow: 1,
   },
   customerRow: {
     flexDirection: "row",

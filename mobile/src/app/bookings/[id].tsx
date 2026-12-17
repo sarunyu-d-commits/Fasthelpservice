@@ -28,6 +28,7 @@ import {
 } from "@/components/ui";
 import {
   confirmPayment,
+  createCallRoom,
   fetchBookingById,
   fetchBookingReads,
   fetchMessages,
@@ -81,6 +82,18 @@ export default function BookingDetailScreen() {
       data?.booking.status !== "completed" &&
       data?.booking.status !== "cancelled",
   });
+
+  async function handleInternetCall() {
+    if (!data?.booking) return;
+    setBusy(true);
+    const result = await createCallRoom(data.booking.id);
+    setBusy(false);
+    if (result.error || !result.url) {
+      Alert.alert("โทรไม่ได้", result.error ?? "ไม่พบลิงก์ห้องโทร");
+      return;
+    }
+    await Linking.openURL(result.url);
+  }
 
   if (authLoading || loading) return <LoadingView />;
 
@@ -277,7 +290,7 @@ export default function BookingDetailScreen() {
               </Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>ผู้ให้บริการ</Text>
+              <Text style={styles.summaryLabel}>บริการ</Text>
               <Text style={styles.summaryValue} numberOfLines={2}>
                 {personName(booking.provider, "ช่างผู้ให้บริการ")}
               </Text>
@@ -301,7 +314,7 @@ export default function BookingDetailScreen() {
               </Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>ค่าบริการ (ก่อน VAT)</Text>
+              <Text style={styles.summaryLabel}>บริการ</Text>
               <Text style={styles.summaryValue}>{formatTHB2(priceTax.net)}</Text>
             </View>
             <View style={styles.summaryRow}>
@@ -311,7 +324,7 @@ export default function BookingDetailScreen() {
               <Text style={styles.summaryValue}>{formatTHB2(priceTax.vat)}</Text>
             </View>
             <View style={[styles.summaryRow, styles.summaryTotalRow]}>
-              <Text style={styles.summaryLabel}>ยอดชำระ (รวม VAT)</Text>
+              <Text style={styles.summaryLabel}>ยอดชำระ</Text>
               <View style={styles.summaryAmount}>
                 <Text style={styles.summaryPrice}>
                   {formatTHB(booking.price)}
@@ -356,7 +369,7 @@ export default function BookingDetailScreen() {
 
       {isCustomer ? (
         <Card style={styles.gap}>
-          <Text style={styles.sectionTitle}>ชำระเงิน</Text>
+          <Text style={styles.sectionTitle}>สถานะงาน</Text>
           {booking.status === "cancelled" ? (
             <Text style={styles.mutedBox}>
               งานนี้ถูกยกเลิกแล้ว จึงไม่ต้องชำระเงิน
@@ -434,7 +447,7 @@ export default function BookingDetailScreen() {
 
       {isCustomer ? (
         <Card style={styles.gap}>
-          <Text style={styles.sectionTitle}>ผู้ให้บริการ</Text>
+          <Text style={styles.sectionTitle}>แชทกับช่าง</Text>
           <ChatBox
             bookingId={booking.id}
             currentUserId={user.id}
@@ -475,20 +488,27 @@ export default function BookingDetailScreen() {
                 </Text>
               </View>
             </View>
-            {booking.provider.phone ? (
+            <View style={styles.callRow}>
               <Button
-                title={`โทร ${booking.provider.phone}`}
-                variant="secondary"
-                onPress={() =>
-                  void Linking.openURL(`tel:${booking.provider?.phone ?? ""}`)
-                }
+                title="โทรผ่านอินเทอร์เน็ต"
+                onPress={() => void handleInternetCall()}
+                loading={busy}
+                style={styles.callBtn}
               />
-            ) : null}
+              {booking.provider.phone ? (
+                <Button
+                  title={`โทร ${booking.provider.phone}`}
+                  variant="secondary"
+                  onPress={() =>
+                    void Linking.openURL(`tel:${booking.provider?.phone ?? ""}`)
+                  }
+                  style={styles.callBtn}
+                />
+              ) : null}
+            </View>
           </>
         ) : (
-          <Text style={styles.muted}>
-            กำลังรอช่างรับงาน เมื่อมีช่างรับงาน สถานะจะอัปเดตที่หน้านี้
-          </Text>
+          <Text style={styles.muted}>กำลังรอมอบหมายช่าง กรุณารอสักครู่</Text>
         )}
       </Card>
 
@@ -711,6 +731,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     color: colors.slate600,
+  },
+  callRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  callBtn: {
+    flexGrow: 1,
   },
   providerRow: {
     flexDirection: "row",
