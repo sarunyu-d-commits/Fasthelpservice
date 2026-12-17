@@ -113,7 +113,7 @@ export function ChatBox({
           filter: `booking_id=eq.${bookingId}`,
         },
         (payload) => {
-          // payload α╣Çα╕¢α╣çα╕Ö ciphertext ΓåÆ α╕öα╕╢α╕çα╕éα╣ëα╕¡α╕äα╕ºα╕▓α╕íα╕ùα╕╡α╣êα╕ûα╕¡α╕öα╕úα╕½α╕▒α╕¬α╣üα╕Ñα╣ëα╕ºα╕êα╕▓α╕ü API
+          // payload may be encrypted; reload from API for plaintext
           void payload;
           void fetchMessages(bookingId).then((latest) =>
             setLiveMessages((current) => mergeMessages(current, latest)),
@@ -219,7 +219,7 @@ export function ChatBox({
     if (sending) return;
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      setError("α╕üα╕úα╕╕α╕ôα╕▓α╕¡α╕Öα╕╕α╕ìα╕▓α╕òα╣üα╕¡α╕¢α╣Çα╕éα╣ëα╕▓α╕ûα╕╢α╕çα╕äα╕Ñα╕▒α╕çα╕úα╕╣α╕¢α╕áα╕▓α╕₧α╕üα╣êα╕¡α╕Öα╣üα╕Öα╕Üα╕úα╕╣α╕¢");
+      setError("ต้องอนุญาตการเข้าถึงรูปภาพก่อน");
       return;
     }
 
@@ -239,7 +239,7 @@ export function ChatBox({
       mimeType: asset.mimeType ?? "image/jpeg",
     });
     if (uploaded.error || !uploaded.path) {
-      setError(uploaded.error ?? "α╕¡α╕▒α╕¢α╣éα╕½α╕Ñα╕öα╕úα╕╣α╕¢α╣äα╕íα╣êα╕¬α╕│α╣Çα╕úα╣çα╕ê");
+      setError(uploaded.error ?? "อัปโหลดรูปไม่สำเร็จ");
       setSending(false);
       return;
     }
@@ -266,26 +266,26 @@ export function ChatBox({
     setError(null);
     const permission = await Location.requestForegroundPermissionsAsync();
     if (!permission.granted) {
-      setError("α╕üα╕úα╕╕α╕ôα╕▓α╕¡α╕Öα╕╕α╕ìα╕▓α╕òα╣üα╕¡α╕¢α╣Çα╕éα╣ëα╕▓α╕ûα╕╢α╕çα╕òα╕│α╣üα╕½α╕Öα╣êα╕çα╕üα╣êα╕¡α╕Öα╣üα╕èα╕úα╣îα╕₧α╕┤α╕üα╕▒α╕ö");
+      setError("ต้องอนุญาตการเข้าถึงตำแหน่งก่อน");
       return;
     }
     try {
       const position = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.High,
       });
-      await submit("α╕òα╕│α╣üα╕½α╕Öα╣êα╕çα╕¢α╕▒α╕êα╕êα╕╕α╕Üα╕▒α╕Öα╕éα╕¡α╕çα╕ëα╕▒α╕Ö", "location", {
+      await submit("ตำแหน่งปัจจุบันของฉัน", "location", {
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
       });
     } catch {
-      setError("α╕¡α╣êα╕▓α╕Öα╕òα╕│α╣üα╕½α╕Öα╣êα╕çα╣äα╕íα╣êα╕¬α╕│α╣Çα╕úα╣çα╕ê α╕üα╕úα╕╕α╕ôα╕▓α╕Ñα╕¡α╕çα╣âα╕½α╕íα╣ê");
+      setError("ไม่สามารถดึงตำแหน่งได้ กรุณาลองใหม่");
     }
   }
 
   function openLocation(message: Message) {
     if (message.latitude === null || message.longitude === null) return;
     const label =
-      message.location_label || message.body || "α╕òα╕│α╣üα╕½α╕Öα╣êα╕çα╕ùα╕╡α╣êα╣üα╕èα╕úα╣î";
+      message.location_label || message.body || "ตำแหน่งที่แชร์";
     void Linking.openURL(osmLink(message.latitude, message.longitude, label)).catch(
       () => {},
     );
@@ -303,7 +303,7 @@ export function ChatBox({
         }
       >
         {messages.length === 0 ? (
-          <Text style={styles.empty}>α╕óα╕▒α╕çα╣äα╕íα╣êα╕íα╕╡α╕éα╣ëα╕¡α╕äα╕ºα╕▓α╕í α╣Çα╕úα╕┤α╣êα╕íα╕äα╕╕α╕óα╕üα╕▒α╕Üα╕äα╕╣α╣êα╕¬α╕Öα╕ùα╕Öα╕▓α╣äα╕öα╣ëα╣Çα╕Ñα╕ó</Text>
+          <Text style={styles.empty}>ยังไม่มีข้อความ เริ่มคุยกันได้เลย</Text>
         ) : (
           messages.map((message) => {
             const mine = message.sender_id === currentUserId;
@@ -314,7 +314,7 @@ export function ChatBox({
               message.longitude,
             );
             const locationLabel =
-              message.location_label || message.body || "α╕òα╕│α╣üα╕½α╕Öα╣êα╕çα╕ùα╕╡α╣êα╣üα╕èα╕úα╣î";
+              message.location_label || message.body || "ตำแหน่งที่แชร์";
 
             return (
               <View
@@ -342,7 +342,7 @@ export function ChatBox({
                           mine ? styles.bubbleTextMine : styles.bubbleTextOther
                         }
                       >
-                        α╕üα╕│α╕Ñα╕▒α╕çα╣éα╕½α╕Ñα╕öα╕úα╕╣α╕¢α╕áα╕▓α╕₧...
+                        กำลังโหลดรูป...
                       </Text>
                     )
                   ) : null}
@@ -354,13 +354,13 @@ export function ChatBox({
                           mine ? styles.bubbleTextMine : styles.bubbleTextOther
                         }
                       >
-                        ≡ƒôì {locationLabel}
+                        📍 {locationLabel}
                       </Text>
                       {isLocationExpired(message.expires_at) ? (
-                        <Text style={styles.expired}>α╕Ñα╕┤α╕çα╕üα╣îα╕òα╕│α╣üα╕½α╕Öα╣êα╕çα╕½α╕íα╕öα╕¡α╕▓α╕óα╕╕α╣üα╕Ñα╣ëα╕º</Text>
+                        <Text style={styles.expired}>ลิงก์ตำแหน่งหมดอายุแล้ว</Text>
                       ) : (
                         <Pressable onPress={() => openLocation(message)}>
-                          <Text style={styles.mapLink}>α╣Çα╕¢α╕┤α╕öα╣âα╕Öα╣üα╕£α╕Öα╕ùα╕╡α╣ê Γåù</Text>
+                          <Text style={styles.mapLink}>เปิดแผนที่</Text>
                         </Pressable>
                       )}
                     </View>
@@ -378,13 +378,13 @@ export function ChatBox({
                 </View>
                 <Text style={styles.time}>
                   {formatTime(message.created_at)}
-                  {read ? " ┬╖ α╕¡α╣êα╕▓α╕Öα╣üα╕Ñα╣ëα╕º" : mine ? " ┬╖ α╕¬α╣êα╕çα╣üα╕Ñα╣ëα╕º" : ""}
+                  {read ? " • อ่านแล้ว" : mine ? " • ส่งแล้ว" : ""}
                 </Text>
               </View>
             );
           })
         )}
-        {typing ? <Text style={styles.typing}>α╕üα╕│α╕Ñα╕▒α╕çα╕₧α╕┤α╕íα╕₧α╣î...</Text> : null}
+        {typing ? <Text style={styles.typing}>กำลังพิมพ์...</Text> : null}
       </ScrollView>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -398,9 +398,9 @@ export function ChatBox({
             sending && styles.iconButtonDisabled,
             pressed && styles.pressed,
           ]}
-          accessibilityLabel="α╣üα╕Öα╕Üα╕úα╕╣α╕¢α╕áα╕▓α╕₧"
+          accessibilityLabel="แนบรูปภาพ"
         >
-          <Text style={styles.iconText}>≡ƒû╝∩╕Å</Text>
+          <Text style={styles.iconText}>🖼️</Text>
         </Pressable>
         <Pressable
           onPress={() => void handleLocation()}
@@ -410,9 +410,9 @@ export function ChatBox({
             sending && styles.iconButtonDisabled,
             pressed && styles.pressed,
           ]}
-          accessibilityLabel="α╣üα╕èα╕úα╣îα╕òα╕│α╣üα╕½α╕Öα╣êα╕çα╕¢α╕▒α╕êα╕êα╕╕α╕Üα╕▒α╕Ö"
+          accessibilityLabel="แชร์ตำแหน่ง"
         >
-          <Text style={styles.iconText}>≡ƒôì</Text>
+          <Text style={styles.iconText}>📍</Text>
         </Pressable>
         <TextInput
           value={body}
@@ -420,7 +420,7 @@ export function ChatBox({
             setBody(value);
             notifyTyping();
           }}
-          placeholder="α╕₧α╕┤α╕íα╕₧α╣îα╕éα╣ëα╕¡α╕äα╕ºα╕▓α╕í..."
+          placeholder="พิมพ์ข้อความ..."
           placeholderTextColor={colors.slate400}
           maxLength={2000}
           style={styles.input}
@@ -435,9 +435,9 @@ export function ChatBox({
             (sending || !body.trim()) && styles.sendButtonDisabled,
             pressed && styles.pressed,
           ]}
-          accessibilityLabel="α╕¬α╣êα╕çα╕éα╣ëα╕¡α╕äα╕ºα╕▓α╕í"
+          accessibilityLabel="ส่งข้อความ"
         >
-          <Text style={styles.sendIcon}>Γ₧ñ</Text>
+          <Text style={styles.sendIcon}>➤</Text>
         </Pressable>
       </View>
     </View>

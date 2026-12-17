@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
+  Image,
   Linking,
   Pressable,
   StyleSheet,
@@ -96,11 +97,11 @@ export default function BookingDetailScreen() {
       <Screen>
         <EmptyState
           icon="🔎"
-          title={error ? "โหลดข้อมูลไม่สำเร็จ" : "ไม่พบงานที่ต้องการ"}
-          description={error ?? "งานนี้อาจถูกลบหรือคุณไม่มีสิทธิ์เข้าถึง"}
+          title={error ? "โหลดข้อมูลไม่สำเร็จ" : "ไม่พบงานจองนี้"}
+          description={error ?? "งานจองนี้อาจถูกลบหรือคุณไม่มีสิทธิ์เข้าถึง"}
           action={
             <Button
-              title={error ? "ลองใหม่" : "กลับไปหน้าการจอง"}
+              title={error ? "ลองใหม่" : "กลับไปหน้างานของฉัน"}
               onPress={() =>
                 error ? void reload() : router.replace("/bookings")
               }
@@ -132,7 +133,7 @@ export default function BookingDetailScreen() {
           description="เฉพาะลูกค้า ผู้ให้บริการ และผู้ดูแลระบบเท่านั้น"
           action={
             <Button
-              title="กลับไปหน้าการจอง"
+              title="กลับไปหน้างานของฉัน"
               onPress={() => router.replace("/bookings")}
             />
           }
@@ -198,7 +199,7 @@ export default function BookingDetailScreen() {
   return (
     <Screen>
       <Pressable onPress={() => router.back()} style={styles.backButton}>
-        <Text style={styles.backText}>‹ กลับ</Text>
+        <Text style={styles.backText}>← กลับ</Text>
       </Pressable>
 
       {actionError ? <AlertBox>{actionError}</AlertBox> : null}
@@ -278,7 +279,7 @@ export default function BookingDetailScreen() {
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>ผู้ให้บริการ</Text>
               <Text style={styles.summaryValue} numberOfLines={2}>
-                {personName(booking.provider, "ผู้ให้บริการ (ไม่ระบุชื่อ)")}
+                {personName(booking.provider, "ช่างผู้ให้บริการ")}
               </Text>
             </View>
             <View style={styles.summaryRow}>
@@ -398,7 +399,7 @@ export default function BookingDetailScreen() {
 
       {canReview ? (
         <Card style={styles.gap}>
-          <Text style={styles.sectionTitle}>ให้คะแนนผู้ให้บริการ</Text>
+          <Text style={styles.sectionTitle}>ผู้ให้บริการ</Text>
           <ReviewForm
             bookingId={booking.id}
             customerId={user.id}
@@ -433,7 +434,7 @@ export default function BookingDetailScreen() {
 
       {isCustomer ? (
         <Card style={styles.gap}>
-          <Text style={styles.sectionTitle}>แชทกับผู้ให้บริการ</Text>
+          <Text style={styles.sectionTitle}>ผู้ให้บริการ</Text>
           <ChatBox
             bookingId={booking.id}
             currentUserId={user.id}
@@ -450,19 +451,27 @@ export default function BookingDetailScreen() {
           <>
             <View style={styles.providerRow}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {booking.provider.full_name?.trim().charAt(0) || "ช"}
-                </Text>
+                {booking.provider.avatar_url ? (
+                  <Image source={{ uri: booking.provider.avatar_url }} style={styles.avatarImage} />
+                ) : (
+                  <Text style={styles.avatarText}>
+                    {(booking.provider.full_name?.trim().charAt(0) || "ช").toUpperCase()}
+                  </Text>
+                )}
               </View>
               <View style={styles.providerBody}>
-                <Text style={styles.providerName}>
-                  {personName(booking.provider, "ผู้ให้บริการ (ไม่ระบุชื่อ)")}
-                </Text>
+                <View style={styles.providerNameRow}>
+                  <Text style={styles.providerName}>
+                    {personName(booking.provider, "ช่างผู้ให้บริการ")}
+                  </Text>
+                  {providerProfile?.is_verified ? (
+                    <Text style={styles.verifiedBadge}>✓ ยืนยันตัวตนแล้ว</Text>
+                  ) : null}
+                </View>
                 <Text style={styles.providerRating}>
-                  ⭐{" "}
                   {providerProfile?.rating_count
-                    ? `${providerProfile.rating_avg.toFixed(1)} (${providerProfile.rating_count} รีวิว)`
-                    : "ยังไม่มีรีวิว"}
+                    ? `★ ${providerProfile.rating_avg.toFixed(1)} (${providerProfile.rating_count} รีวิว)`
+                    : "★ ยังไม่มีรีวิว"}
                 </Text>
               </View>
             </View>
@@ -486,7 +495,7 @@ export default function BookingDetailScreen() {
       <Card style={styles.gap}>
         <Text style={styles.sectionTitle}>สถานะงาน</Text>
         {booking.status === "cancelled" ? (
-          <Text style={styles.cancelledBox}>การจองนี้ถูกยกเลิกแล้ว</Text>
+          <Text style={styles.cancelledBox}>งานนี้ถูกยกเลิกแล้ว</Text>
         ) : (
           <View style={styles.timeline}>
             {TIMELINE.map((step, index) => {
@@ -722,14 +731,36 @@ const styles = StyleSheet.create({
     fontWeight: font.semibold,
     color: colors.blue700,
   },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+  },
   providerBody: {
     flex: 1,
     gap: 2,
+  },
+  providerNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    flexWrap: "wrap",
   },
   providerName: {
     fontSize: 16,
     fontWeight: font.extrabold,
     color: colors.ink,
+  },
+  verifiedBadge: {
+    fontSize: 11,
+    fontWeight: font.semibold,
+    color: colors.emerald700,
+    backgroundColor: colors.emerald50,
+    borderWidth: 1,
+    borderColor: colors.emerald200,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+    overflow: "hidden",
   },
   providerRating: {
     fontSize: 12,

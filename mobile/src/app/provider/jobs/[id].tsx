@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BookingLocationCard } from "@/components/booking-location-card";
 import { ChatBox } from "@/components/chat-box";
@@ -202,16 +202,20 @@ export default function ProviderJobScreen() {
         <Text style={styles.sectionTitle}>ข้อมูลลูกค้า</Text>
         <View style={styles.customerRow}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {booking.customer?.full_name?.trim().charAt(0) || "ล"}
-            </Text>
+            {booking.customer?.avatar_url ? (
+              <Image source={{ uri: booking.customer.avatar_url }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarText}>
+                {(booking.customer?.full_name?.trim().charAt(0) || "ล").toUpperCase()}
+              </Text>
+            )}
           </View>
           <View style={styles.infoBody}>
             <Text style={styles.customerName}>
-              {personName(booking.customer, "ลูกค้า (ไม่ระบุชื่อ)")}
+              {personName(booking.customer, "ลูกค้า")}
             </Text>
             <Text style={styles.customerPhone}>
-              {booking.customer?.phone || "ไม่ระบุเบอร์โทร"}
+              {booking.customer?.phone || "ไม่มีเบอร์โทร"}
             </Text>
           </View>
         </View>
@@ -401,6 +405,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: font.semibold,
     color: colors.slate600,
+  },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
   },
   customerName: {
     fontSize: 16,
